@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Tax Buddy is a simple shopping cart sales tax estimator.">
-  <title>Tax Buddy | Shopping Cart Tax Calculator</title>
+  <meta name="description" content="Tax Buddy is a shopping cart sales tax estimator with saved carts, discounts, tax presets, and receipts.">
+  <title>Tax Buddy V3 | Smart Shopping Calculator</title>
   <style>
     :root {
       color-scheme: dark;
@@ -30,39 +30,36 @@
       color: var(--text);
       font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
-    main { width: min(100%, 980px); margin: 0 auto; }
+    main { width: min(100%, 1020px); margin: 0 auto; }
     .topline { display: flex; align-items: center; gap: 10px; color: var(--mint); font-size: .76rem; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
     .logo { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #4b806e; border-radius: 11px; background: #15372f; font-size: 1.1rem; letter-spacing: 0; }
     h1 { margin: 12px 0 4px; font-size: clamp(2.25rem, 7vw, 3.35rem); line-height: 1.05; letter-spacing: -.06em; }
-    .intro { max-width: 640px; margin: 0 0 26px; color: var(--muted); }
-    .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(290px, .85fr); gap: 18px; align-items: start; }
+    .intro { max-width: 680px; margin: 0 0 26px; color: var(--muted); }
+    .version { display: inline-flex; margin-left: 8px; padding: 4px 8px; vertical-align: middle; border: 1px solid #4b806e; border-radius: 999px; color: var(--mint); font-size: .72rem; letter-spacing: .04em; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .85fr); gap: 18px; align-items: start; }
     .card { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(155deg, rgb(26 41 66 / 97%), rgb(19 30 50 / 98%)); box-shadow: var(--shadow); }
+    .card + .card { margin-top: 16px; }
     .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
-    .count { padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .78rem; font-weight: 750; white-space: nowrap; }
+    h3 { margin: 0 0 12px; font-size: .98rem; }
+    .count, .saved-pill { padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .78rem; font-weight: 750; white-space: nowrap; }
+    .saved-pill { color: var(--mint); border-color: #426c61; }
     .form-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(115px, .8fr) minmax(84px, .55fr); gap: 12px; align-items: end; }
     .field { min-width: 0; }
     label { display: block; margin: 0 0 7px; color: #dce5f7; font-size: .85rem; font-weight: 750; }
-    input {
-      display: block;
-      width: 100%;
-      min-width: 0;
-      height: 48px;
-      padding: 0 12px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      outline: none;
-      background: var(--field);
-      color: var(--text);
-      font: inherit;
-      font-size: 1rem;
+    input, select {
+      display: block; width: 100%; min-width: 0; height: 46px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: 12px; outline: none;
+      background: var(--field); color: var(--text); font: inherit; font-size: 1rem;
     }
-    input:focus-visible { border-color: var(--mint); outline: 2px solid var(--mint); outline-offset: 2px; }
+    input:focus-visible, select:focus-visible { border-color: var(--mint); outline: 2px solid var(--mint); outline-offset: 2px; }
     button { min-height: 42px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 750; cursor: pointer; }
     button:hover:not(:disabled) { filter: brightness(1.12); }
     button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
     button:disabled { opacity: .38; cursor: not-allowed; }
     .primary { border-color: transparent; background: var(--mint); color: var(--mint-ink); }
+    .secondary { background: transparent; }
+    .danger { color: var(--danger); }
     .add-button { width: 100%; margin-top: 14px; }
     .cart-list { display: grid; gap: 10px; margin-top: 20px; }
     .empty { padding: 26px 14px; border: 1px dashed #40516e; border-radius: 16px; color: var(--muted); text-align: center; }
@@ -77,41 +74,49 @@
     .qty-number { min-width: 18px; color: var(--muted); font-size: .86rem; font-weight: 800; text-align: center; }
     .remove-button { min-height: 30px; padding: 3px 7px; border-color: transparent; background: transparent; color: var(--danger); font-size: .78rem; }
     .summary-card { position: sticky; top: 18px; }
-    .tax-field { margin-bottom: 18px; }
+    .tax-field { margin-bottom: 16px; }
     .rate-wrap { position: relative; }
     .rate-wrap input { padding-right: 38px; }
     .suffix { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); color: var(--muted); font-weight: 800; pointer-events: none; }
     .hint { margin: 7px 0 0; color: var(--muted); font-size: .78rem; }
+    .preset-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 10px; }
+    .preset-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 9px; }
+    .preset-save input { height: 40px; font-size: .9rem; }
+    .preset-save button, .preset-row button { min-height: 40px; padding: 7px 10px; font-size: .82rem; }
+    .discount-box { margin: 17px 0; padding: 14px; border: 1px solid var(--line); border-radius: 15px; background: rgb(13 23 40 / 45%); }
+    .discount-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 10px; align-items: end; }
+    .discount-row input { height: 42px; }
+    .discount-wrap { position: relative; }
+    .discount-wrap input { padding-right: 30px; }
+    .discount-wrap span { position: absolute; top: 50%; right: 11px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
     .summary-lines { padding-top: 8px; border-top: 1px solid var(--line); }
-    .summary-row { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding: 9px 0; color: var(--muted); }
+    .summary-row { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding: 8px 0; color: var(--muted); }
     .summary-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
-    .grand-total { margin-top: 8px; padding-top: 17px; border-top: 1px solid var(--line); color: var(--text); font-weight: 850; }
+    .discount-total strong { color: var(--mint); }
+    .grand-total { margin-top: 8px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--text); font-weight: 850; }
     .grand-total strong { color: var(--mint); font-size: 2rem; letter-spacing: -.04em; }
     .summary-actions { display: grid; gap: 9px; margin-top: 17px; }
+    .action-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .status { min-height: 1.35em; margin: 12px 0 0; color: #ffd18f; font-size: .82rem; }
     footer { margin: 18px 5px 0; color: var(--muted); font-size: .78rem; }
     .footer-note { margin-top: 5px; color: #8291aa; }
-    @media (max-width: 760px) {
-      body { padding: 22px 13px 34px; }
-      .layout { grid-template-columns: 1fr; }
-      .summary-card { position: static; }
-    }
+    @media (max-width: 760px) { body { padding: 22px 13px 34px; } .layout { grid-template-columns: 1fr; } .summary-card { position: static; } }
     @media (max-width: 520px) {
       .card { padding: 17px; border-radius: 18px; }
       .form-grid { grid-template-columns: 1fr 1fr; }
       .field-name { grid-column: 1 / -1; }
-      .add-button { margin-top: 12px; }
       .cart-item { grid-template-columns: minmax(0, 1fr); }
       .item-right { flex-direction: row; justify-content: space-between; align-items: center; }
       .grand-total strong { font-size: 1.75rem; }
+      .preset-save { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <main>
     <div class="topline"><span class="logo" aria-hidden="true">🧮</span><span>Your shopping math sidekick</span></div>
-    <h1>Tax Buddy</h1>
-    <p class="intro">Add everything in your basket and see the estimated sales tax and grand total in one place.</p>
+    <h1>Tax Buddy <span class="version">V3 SMART SHOPPING</span></h1>
+    <p class="intro">Build your cart, apply a discount, save your work automatically, and make a simple receipt.</p>
 
     <div class="layout">
       <section class="card" aria-labelledby="cart-heading">
@@ -119,102 +124,169 @@
           <h2 id="cart-heading">Your shopping cart</h2>
           <span class="count" id="item-count">0 items</span>
         </div>
-
         <form id="add-form" novalidate>
           <div class="form-grid">
-            <div class="field field-name">
-              <label for="item-name">Item name</label>
-              <input id="item-name" type="text" maxlength="60" placeholder="e.g. Notebook" autocomplete="off" required>
-            </div>
-            <div class="field">
-              <label for="item-price">Price</label>
-              <input id="item-price" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01" placeholder="0.00" required>
-            </div>
-            <div class="field">
-              <label for="item-qty">Quantity</label>
-              <input id="item-qty" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required>
-            </div>
+            <div class="field field-name"><label for="item-name">Item name</label><input id="item-name" type="text" maxlength="60" placeholder="e.g. Notebook" autocomplete="off" required></div>
+            <div class="field"><label for="item-price">Price</label><input id="item-price" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01" placeholder="0.00" required></div>
+            <div class="field"><label for="item-qty">Quantity</label><input id="item-qty" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required></div>
           </div>
           <button class="primary add-button" type="submit">＋ Add item to cart</button>
         </form>
-
-        <div class="cart-list" id="cart-list" aria-live="polite" aria-relevant="additions removals text">
-          <div class="empty"><span class="empty-icon" aria-hidden="true">🛍️</span>Your cart is empty. Add your first item above.</div>
-        </div>
+        <div class="cart-list" id="cart-list" aria-live="polite" aria-relevant="additions removals text"><div class="empty"><span class="empty-icon" aria-hidden="true">🛍️</span>Your cart is empty. Add your first item above.</div></div>
       </section>
 
       <aside class="card summary-card" aria-labelledby="summary-heading">
-        <div class="card-heading">
-          <h2 id="summary-heading">Order summary</h2>
-          <span class="count">Live total</span>
-        </div>
+        <div class="card-heading"><h2 id="summary-heading">Order summary</h2><span class="saved-pill" id="save-state">Auto-save on</span></div>
 
         <div class="tax-field">
           <label for="tax-rate">Sales tax rate</label>
-          <div class="rate-wrap">
-            <input id="tax-rate" type="number" inputmode="decimal" min="0" max="100" step="0.001" value="8.875" aria-describedby="rate-hint">
-            <span class="suffix">%</span>
+          <div class="rate-wrap"><input id="tax-rate" type="number" inputmode="decimal" min="0" max="100" step="0.001" value="8.875" aria-describedby="rate-hint"><span class="suffix">%</span></div>
+          <p class="hint" id="rate-hint">Use the rate that applies to your purchase and location.</p>
+          <div class="preset-row">
+            <div class="field"><label for="tax-preset">Saved tax rates</label><select id="tax-preset"><option value="">Choose a preset</option></select></div>
+            <button id="apply-preset" type="button">Apply</button>
           </div>
-          <p class="hint" id="rate-hint">Change this to the rate that applies to your purchase and location.</p>
+          <div class="preset-save"><input id="preset-name" type="text" maxlength="30" placeholder="Name this rate (e.g. My area)" aria-label="Name for saved tax rate"><button id="save-preset" type="button">Save current rate</button></div>
         </div>
+
+        <section class="discount-box" aria-labelledby="discount-heading">
+          <h3 id="discount-heading">🏷️ Discount</h3>
+          <div class="discount-row">
+            <div class="field"><label for="discount-rate">Discount percentage</label><div class="discount-wrap"><input id="discount-rate" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="0"><span>%</span></div></div>
+            <button id="reset-discount" type="button">Reset</button>
+          </div>
+          <p class="hint">This estimate applies the discount to the cart subtotal before estimated tax.</p>
+        </section>
 
         <div class="summary-lines" aria-live="polite" aria-atomic="true">
           <div class="summary-row"><span>Items subtotal</span><strong id="subtotal">$0.00</strong></div>
+          <div class="summary-row discount-total"><span>Discount</span><strong id="discount-total">−$0.00</strong></div>
+          <div class="summary-row"><span>After discount</span><strong id="after-discount">$0.00</strong></div>
           <div class="summary-row"><span>Estimated tax</span><strong id="tax-total">$0.00</strong></div>
           <div class="summary-row grand-total"><span>Grand total</span><strong id="grand-total">$0.00</strong></div>
         </div>
-
         <div class="summary-actions">
-          <button class="primary" id="copy-total" type="button">Copy grand total</button>
-          <button id="clear-cart" type="button" disabled>Clear cart</button>
+          <button class="primary" id="download-receipt" type="button">Download receipt</button>
+          <div class="action-pair"><button id="copy-total" type="button">Copy total</button><button class="danger" id="clear-cart" type="button" disabled>Clear cart</button></div>
         </div>
-        <p class="status" id="status" role="status"></p>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
       </aside>
     </div>
 
     <footer>
-      Estimate only. Some products may have different tax rules, and rates can vary by location. Tax Buddy uses one rate for the cart and does not determine which items are taxable.
-      <div class="footer-note">No account needed. Your cart stays in this browser tab and is not sent anywhere.</div>
+      Estimate only. Tax rules vary by location and product. Tax Buddy applies one rate to the discounted cart subtotal and does not determine which items are taxable.
+      <div class="footer-note">Your cart, discount, and saved rates are stored only in this browser on this device. They are not sent to Tax Buddy or uploaded to an account.</div>
     </footer>
   </main>
 
   <script>
     'use strict';
-
-    const cart = [];
+    const STORAGE_KEY = 'taxBuddyV3State';
+    const DEFAULT_RATE = '8.875';
+    let cart = [];
     let nextId = 1;
+    let presets = [
+      { name: 'No tax', rate: 0 },
+      { name: '8.875% example', rate: 8.875 }
+    ];
 
-    const addForm = document.getElementById('add-form');
-    const nameInput = document.getElementById('item-name');
-    const priceInput = document.getElementById('item-price');
-    const quantityInput = document.getElementById('item-qty');
-    const rateInput = document.getElementById('tax-rate');
-    const cartList = document.getElementById('cart-list');
-    const itemCount = document.getElementById('item-count');
-    const subtotalOutput = document.getElementById('subtotal');
-    const taxOutput = document.getElementById('tax-total');
-    const totalOutput = document.getElementById('grand-total');
-    const clearButton = document.getElementById('clear-cart');
-    const copyButton = document.getElementById('copy-total');
-    const status = document.getElementById('status');
+    const $ = id => document.getElementById(id);
+    const addForm = $('add-form');
+    const nameInput = $('item-name');
+    const priceInput = $('item-price');
+    const quantityInput = $('item-qty');
+    const rateInput = $('tax-rate');
+    const discountInput = $('discount-rate');
+    const presetSelect = $('tax-preset');
+    const presetNameInput = $('preset-name');
+    const cartList = $('cart-list');
+    const itemCount = $('item-count');
+    const subtotalOutput = $('subtotal');
+    const discountOutput = $('discount-total');
+    const afterDiscountOutput = $('after-discount');
+    const taxOutput = $('tax-total');
+    const totalOutput = $('grand-total');
+    const clearButton = $('clear-cart');
+    const copyButton = $('copy-total');
+    const receiptButton = $('download-receipt');
+    const status = $('status');
+    const saveStateLabel = $('save-state');
 
-    const money = cents => new Intl.NumberFormat('en-US', {
-      style: 'currency', currency: 'USD'
-    }).format(cents / 100);
+    const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+    const validRate = value => Number.isFinite(value) && value >= 0 && value <= 100;
 
     function getRate() {
       const raw = rateInput.value.trim();
       const value = Number(raw);
-      if (raw === '' || !Number.isFinite(value) || value < 0 || value > 100) return null;
-      return value;
+      return raw !== '' && validRate(value) ? value : null;
     }
-
+    function getDiscountRate() {
+      const raw = discountInput.value.trim();
+      const value = Number(raw);
+      return raw !== '' && validRate(value) ? value : null;
+    }
     function getTotals() {
       const subtotalCents = cart.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
       const rate = getRate();
-      if (rate === null) return { subtotalCents, taxCents: null, totalCents: null };
-      const taxCents = Math.round(subtotalCents * rate / 100);
-      return { subtotalCents, taxCents, totalCents: subtotalCents + taxCents };
+      const discountRate = getDiscountRate();
+      if (rate === null || discountRate === null) return { subtotalCents, discountCents: null, afterDiscountCents: null, taxCents: null, totalCents: null };
+      const discountCents = Math.round(subtotalCents * discountRate / 100);
+      const afterDiscountCents = Math.max(0, subtotalCents - discountCents);
+      const taxCents = Math.round(afterDiscountCents * rate / 100);
+      return { subtotalCents, discountCents, afterDiscountCents, taxCents, totalCents: afterDiscountCents + taxCents, rate, discountRate };
+    }
+
+    function saveState() {
+      const data = {
+        cart: cart.map(({ id, name, unitPriceCents, quantity }) => ({ id, name, unitPriceCents, quantity })),
+        taxRate: rateInput.value,
+        discountRate: discountInput.value,
+        presets,
+        nextId
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        saveStateLabel.textContent = 'Saved on this device';
+      } catch (error) {
+        saveStateLabel.textContent = 'Auto-save unavailable';
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.cart)) {
+          cart = data.cart.filter(item => item && typeof item.name === 'string' && item.name.length <= 60 && Number.isSafeInteger(item.unitPriceCents) && item.unitPriceCents >= 0 && Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 999)
+            .slice(0, 100).map((item, index) => ({ id: Number.isInteger(item.id) ? item.id : index + 1, name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity }));
+        }
+        if (typeof data.taxRate === 'string' && data.taxRate.trim() !== '' && validRate(Number(data.taxRate))) rateInput.value = data.taxRate;
+        if (typeof data.discountRate === 'string' && data.discountRate.trim() !== '' && validRate(Number(data.discountRate))) discountInput.value = data.discountRate;
+        if (Array.isArray(data.presets)) {
+          const clean = data.presets.filter(p => p && typeof p.name === 'string' && p.name.trim() && p.name.length <= 30 && validRate(Number(p.rate))).slice(0, 20);
+          if (clean.length) presets = clean;
+        }
+        if (Number.isInteger(data.nextId) && data.nextId > 0) nextId = data.nextId;
+        nextId = Math.max(nextId, ...cart.map(item => item.id + 1), 1);
+      } catch (error) {
+        // If stored data is malformed or unavailable, start with an empty cart.
+        cart = [];
+      }
+    }
+
+    function renderPresets() {
+      presetSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Choose a preset';
+      presetSelect.append(placeholder);
+      presets.forEach((preset, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = `${preset.name} (${preset.rate}%)`;
+        presetSelect.append(option);
+      });
     }
 
     function renderCart() {
@@ -222,7 +294,7 @@
       const count = cart.reduce((sum, item) => sum + item.quantity, 0);
       itemCount.textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
       clearButton.disabled = cart.length === 0;
-
+      receiptButton.disabled = cart.length === 0;
       if (cart.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty';
@@ -230,14 +302,12 @@
         icon.className = 'empty-icon';
         icon.setAttribute('aria-hidden', 'true');
         icon.textContent = '🛍️';
-        const text = document.createTextNode('Your cart is empty. Add your first item above.');
-        empty.append(icon, text);
+        empty.append(icon, document.createTextNode('Your cart is empty. Add your first item above.'));
         cartList.append(empty);
       } else {
         for (const item of cart) {
           const row = document.createElement('article');
           row.className = 'cart-item';
-
           const details = document.createElement('div');
           const itemName = document.createElement('div');
           itemName.className = 'item-name';
@@ -252,37 +322,24 @@
           const lineTotal = document.createElement('div');
           lineTotal.className = 'line-total';
           lineTotal.textContent = money(item.unitPriceCents * item.quantity);
-
           const controls = document.createElement('div');
           controls.className = 'item-controls';
           const minus = document.createElement('button');
-          minus.className = 'qty-button';
-          minus.type = 'button';
-          minus.textContent = '−';
+          minus.className = 'qty-button'; minus.type = 'button'; minus.textContent = '−';
           minus.setAttribute('aria-label', `Decrease quantity of ${item.name}`);
           minus.disabled = item.quantity <= 1;
           minus.addEventListener('click', () => changeQuantity(item.id, -1));
-
           const quantity = document.createElement('span');
-          quantity.className = 'qty-number';
-          quantity.textContent = String(item.quantity);
-          quantity.setAttribute('aria-label', `Quantity ${item.quantity}`);
-
+          quantity.className = 'qty-number'; quantity.textContent = String(item.quantity);
           const plus = document.createElement('button');
-          plus.className = 'qty-button';
-          plus.type = 'button';
-          plus.textContent = '+';
+          plus.className = 'qty-button'; plus.type = 'button'; plus.textContent = '+';
           plus.setAttribute('aria-label', `Increase quantity of ${item.name}`);
           plus.disabled = item.quantity >= 999;
           plus.addEventListener('click', () => changeQuantity(item.id, 1));
-
           const remove = document.createElement('button');
-          remove.className = 'remove-button';
-          remove.type = 'button';
-          remove.textContent = 'Remove';
+          remove.className = 'remove-button'; remove.type = 'button'; remove.textContent = 'Remove';
           remove.setAttribute('aria-label', `Remove ${item.name} from cart`);
           remove.addEventListener('click', () => removeItem(item.id));
-
           controls.append(minus, quantity, plus, remove);
           right.append(lineTotal, controls);
           row.append(details, right);
@@ -295,15 +352,17 @@
     function renderTotals() {
       const totals = getTotals();
       subtotalOutput.textContent = money(totals.subtotalCents);
-      if (totals.taxCents === null) {
-        taxOutput.textContent = '—';
-        totalOutput.textContent = '—';
-        status.textContent = 'Enter a tax rate from 0 to 100.';
+      if (totals.totalCents === null) {
+        discountOutput.textContent = '—'; afterDiscountOutput.textContent = '—'; taxOutput.textContent = '—'; totalOutput.textContent = '—';
+        status.textContent = 'Enter valid tax and discount rates from 0 to 100.';
       } else {
+        discountOutput.textContent = `−${money(totals.discountCents)}`;
+        afterDiscountOutput.textContent = money(totals.afterDiscountCents);
         taxOutput.textContent = money(totals.taxCents);
         totalOutput.textContent = money(totals.totalCents);
-        if (status.textContent === 'Enter a tax rate from 0 to 100.') status.textContent = '';
+        if (status.textContent.startsWith('Enter valid tax')) status.textContent = '';
       }
+      saveState();
     }
 
     function changeQuantity(id, amount) {
@@ -315,12 +374,11 @@
       status.textContent = '';
       renderCart();
     }
-
     function removeItem(id) {
       const index = cart.findIndex(entry => entry.id === id);
       if (index < 0) return;
-      cart.splice(index, 1);
-      status.textContent = 'Item removed.';
+      const removed = cart.splice(index, 1)[0];
+      status.textContent = `${removed.name} removed.`;
       renderCart();
     }
 
@@ -331,56 +389,87 @@
       const rawQuantity = quantityInput.value.trim();
       const price = Number(rawPrice);
       const quantity = Number(rawQuantity);
-
-      if (!name) {
-        status.textContent = 'Give your item a name first.';
-        nameInput.focus();
-        return;
-      }
-      if (rawPrice === '' || !Number.isFinite(price) || price < 0 || price > 999999.99) {
-        status.textContent = 'Enter a price from $0.00 to $999,999.99.';
-        priceInput.focus();
-        return;
-      }
-      if (rawQuantity === '' || !Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
-        status.textContent = 'Quantity must be a whole number from 1 to 999.';
-        quantityInput.focus();
-        return;
-      }
-
+      if (!name) { status.textContent = 'Give your item a name first.'; nameInput.focus(); return; }
+      if (rawPrice === '' || !Number.isFinite(price) || price < 0 || price > 999999.99) { status.textContent = 'Enter a price from $0.00 to $999,999.99.'; priceInput.focus(); return; }
+      if (rawQuantity === '' || !Number.isInteger(quantity) || quantity < 1 || quantity > 999) { status.textContent = 'Quantity must be a whole number from 1 to 999.'; quantityInput.focus(); return; }
+      if (cart.length >= 100) { status.textContent = 'Cart limit reached. Remove an item before adding another.'; return; }
       const unitPriceCents = Math.round((price + Number.EPSILON) * 100);
       cart.push({ id: nextId++, name, unitPriceCents, quantity });
-      addForm.reset();
-      quantityInput.value = '1';
-      status.textContent = `${name} added to your cart.`;
-      renderCart();
-      nameInput.focus();
+      addForm.reset(); quantityInput.value = '1';
+      status.textContent = `${name} added to your cart and saved.`;
+      renderCart(); nameInput.focus();
     });
 
-    rateInput.addEventListener('input', renderTotals);
+    rateInput.addEventListener('input', () => { status.textContent = ''; renderTotals(); });
+    discountInput.addEventListener('input', () => { status.textContent = ''; renderTotals(); });
+    $('reset-discount').addEventListener('click', () => { discountInput.value = '0'; status.textContent = 'Discount reset.'; renderTotals(); });
+
+    $('apply-preset').addEventListener('click', () => {
+      const index = Number(presetSelect.value);
+      if (presetSelect.value === '' || !presets[index]) { status.textContent = 'Choose a saved tax rate first.'; return; }
+      rateInput.value = String(presets[index].rate);
+      status.textContent = `Applied ${presets[index].name}.`;
+      renderTotals();
+    });
+
+    $('save-preset').addEventListener('click', () => {
+      const name = presetNameInput.value.trim();
+      const rate = getRate();
+      if (!name) { status.textContent = 'Name this tax rate before saving it.'; presetNameInput.focus(); return; }
+      if (rate === null) { status.textContent = 'Enter a valid tax rate from 0 to 100 first.'; rateInput.focus(); return; }
+      const existing = presets.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+      if (existing >= 0) presets[existing] = { name, rate };
+      else if (presets.length < 20) presets.push({ name, rate });
+      else { status.textContent = 'You can save up to 20 tax presets. Rename or remove one in your saved list.'; return; }
+      renderPresets();
+      presetNameInput.value = '';
+      status.textContent = `Saved tax preset: ${name}.`;
+      saveState();
+    });
 
     clearButton.addEventListener('click', () => {
-      cart.length = 0;
-      status.textContent = 'Cart cleared.';
-      renderCart();
-      nameInput.focus();
+      if (!cart.length) return;
+      cart = [];
+      status.textContent = 'Cart cleared. Your discount and tax presets were kept.';
+      renderCart(); nameInput.focus();
     });
 
     copyButton.addEventListener('click', async () => {
       const totals = getTotals();
-      if (totals.totalCents === null) {
-        status.textContent = 'Fix the tax rate before copying the total.';
-        rateInput.focus();
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(money(totals.totalCents));
-        status.textContent = 'Grand total copied.';
-      } catch {
-        status.textContent = `Your grand total is ${money(totals.totalCents)}. Select it to copy.`;
-      }
+      if (totals.totalCents === null) { status.textContent = 'Fix the tax and discount rates before copying.'; rateInput.focus(); return; }
+      try { await navigator.clipboard.writeText(money(totals.totalCents)); status.textContent = 'Grand total copied.'; }
+      catch { status.textContent = `Your grand total is ${money(totals.totalCents)}. You can copy it from the total above.`; }
     });
 
+    receiptButton.addEventListener('click', () => {
+      const totals = getTotals();
+      if (!cart.length) { status.textContent = 'Add an item before making a receipt.'; return; }
+      if (totals.totalCents === null) { status.textContent = 'Fix the tax and discount rates before making a receipt.'; rateInput.focus(); return; }
+      const lines = [
+        'TAX BUDDY - ESTIMATED SHOPPING RECEIPT',
+        `Created: ${new Date().toLocaleString()}`,
+        '',
+        'ITEMS',
+        ...cart.map(item => `${item.name} | ${item.quantity} x ${money(item.unitPriceCents)} = ${money(item.unitPriceCents * item.quantity)}`),
+        '',
+        `Subtotal: ${money(totals.subtotalCents)}`,
+        `Discount (${totals.discountRate}%): -${money(totals.discountCents)}`,
+        `After discount: ${money(totals.afterDiscountCents)}`,
+        `Estimated tax (${totals.rate}%): ${money(totals.taxCents)}`,
+        `GRAND TOTAL: ${money(totals.totalCents)}`,
+        '',
+        'Estimate only. Actual tax may differ by location and product tax rules.'
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'tax-buddy-receipt.txt';
+      document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Receipt downloaded.';
+    });
+
+    loadState();
+    renderPresets();
     renderCart();
   </script>
 </body>
