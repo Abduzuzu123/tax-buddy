@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Tax Buddy is a shopping cart sales tax estimator with saved carts, discounts, tax presets, and receipts.">
-  <title>Tax Buddy V3 | Smart Shopping Calculator</title>
+  <meta name="description" content="Tax Buddy is a shopping cart sales tax estimator with budget tracking, unit price comparisons, discounts, tax presets, and receipts.">
+  <title>Tax Buddy V4 | Smart Shopper</title>
   <style>
     :root {
       color-scheme: dark;
@@ -100,6 +100,36 @@
     .status { min-height: 1.35em; margin: 12px 0 0; color: #ffd18f; font-size: .82rem; }
     footer { margin: 18px 5px 0; color: var(--muted); font-size: .78rem; }
     .footer-note { margin-top: 5px; color: #8291aa; }
+    .budget-box { margin: 17px 0; padding: 15px; border: 1px solid var(--line); border-radius: 15px; background: rgb(13 23 40 / 55%); }
+    .budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .budget-heading h3 { margin: 0; }
+    .budget-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+    .budget-entry input { height: 42px; }
+    .budget-entry button { min-height: 42px; padding: 7px 10px; font-size: .82rem; }
+    .budget-feedback { min-height: 1.4em; margin: 11px 0 9px; color: var(--muted); font-size: .83rem; }
+    .budget-feedback.good { color: var(--mint); }
+    .budget-feedback.over { color: var(--danger); }
+    .budget-track { height: 10px; overflow: hidden; border: 1px solid #40516e; border-radius: 999px; background: #0a1322; }
+    .budget-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--mint); transition: width .18s ease; }
+    .budget-track.over .budget-fill { background: #ff8f8f; }
+    .budget-stats { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: var(--muted); font-size: .78rem; }
+    .budget-stats strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .comparison { margin-top: 24px; padding-top: 21px; border-top: 1px solid var(--line); }
+    .comparison-intro { margin: -7px 0 15px; color: var(--muted); font-size: .84rem; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .compare-product { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 15px; background: rgb(13 23 40 / 58%); }
+    .compare-product h3 { margin-bottom: 11px; }
+    .compare-product .field + .field { margin-top: 10px; }
+    .compare-product input { height: 42px; font-size: .93rem; }
+    .compare-result { min-height: 76px; margin-top: 13px; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: rgb(13 23 40 / 45%); color: var(--muted); font-size: .88rem; }
+    .compare-result strong { color: var(--mint); }
+    .compare-result .compare-detail { display: block; margin-top: 5px; color: var(--muted); font-size: .8rem; }
+    .compare-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 11px; }
+    .compare-actions button { min-height: 42px; }
+    @media (max-width: 520px) {
+      .compare-grid { grid-template-columns: 1fr; }
+      .budget-stats { flex-wrap: wrap; }
+    }
     @media (max-width: 760px) { body { padding: 22px 13px 34px; } .layout { grid-template-columns: 1fr; } .summary-card { position: static; } }
     @media (max-width: 520px) {
       .card { padding: 17px; border-radius: 18px; }
@@ -115,8 +145,8 @@
 <body>
   <main>
     <div class="topline"><span class="logo" aria-hidden="true">🧮</span><span>Your shopping math sidekick</span></div>
-    <h1>Tax Buddy <span class="version">V3 SMART SHOPPING</span></h1>
-    <p class="intro">Build your cart, apply a discount, save your work automatically, and make a simple receipt.</p>
+    <h1>Tax Buddy <span class="version">V4 SMART SHOPPER</span></h1>
+    <p class="intro">Build your cart, stay within a budget, compare unit prices, apply discounts, and make a simple receipt.</p>
 
     <div class="layout">
       <section class="card" aria-labelledby="cart-heading">
@@ -133,6 +163,32 @@
           <button class="primary add-button" type="submit">＋ Add item to cart</button>
         </form>
         <div class="cart-list" id="cart-list" aria-live="polite" aria-relevant="additions removals text"><div class="empty"><span class="empty-icon" aria-hidden="true">🛍️</span>Your cart is empty. Add your first item above.</div></div>
+
+        <section class="comparison" aria-labelledby="comparison-heading">
+          <div class="card-heading"><h2 id="comparison-heading">⚖️ Price comparison</h2><span class="count">V4 tool</span></div>
+          <p class="comparison-intro">Compare the price per same-sized unit to see which package is the better value. Both products must use the same unit, like oz, count, or mL.</p>
+          <div class="compare-grid">
+            <div class="compare-product">
+              <h3>Product A</h3>
+              <div class="field"><label for="compare-name-a">Product name</label><input id="compare-name-a" type="text" maxlength="40" value="Product A" autocomplete="off"></div>
+              <div class="field"><label for="compare-price-a">Package price ($)</label><input id="compare-price-a" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01" placeholder="4.99"></div>
+              <div class="field"><label for="compare-size-a">Package size</label><input id="compare-size-a" type="number" inputmode="decimal" min="0.000001" max="1000000" step="any" placeholder="12"></div>
+              <div class="field"><label for="compare-unit-a">Unit (e.g. oz)</label><input id="compare-unit-a" type="text" maxlength="12" value="oz" autocomplete="off"></div>
+            </div>
+            <div class="compare-product">
+              <h3>Product B</h3>
+              <div class="field"><label for="compare-name-b">Product name</label><input id="compare-name-b" type="text" maxlength="40" value="Product B" autocomplete="off"></div>
+              <div class="field"><label for="compare-price-b">Package price ($)</label><input id="compare-price-b" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01" placeholder="6.49"></div>
+              <div class="field"><label for="compare-size-b">Package size</label><input id="compare-size-b" type="number" inputmode="decimal" min="0.000001" max="1000000" step="any" placeholder="18"></div>
+              <div class="field"><label for="compare-unit-b">Unit (e.g. oz)</label><input id="compare-unit-b" type="text" maxlength="12" value="oz" autocomplete="off"></div>
+            </div>
+          </div>
+          <div class="compare-actions">
+            <button class="primary" id="compare-prices" type="button">Compare unit prices</button>
+            <button id="reset-comparison" type="button">Reset</button>
+          </div>
+          <div class="compare-result" id="compare-result" role="status" aria-live="polite">Enter both package prices and sizes, then compare.</div>
+        </section>
       </section>
 
       <aside class="card summary-card" aria-labelledby="summary-heading">
@@ -158,6 +214,18 @@
           <p class="hint">This estimate applies the discount to the cart subtotal before estimated tax.</p>
         </section>
 
+        <section class="budget-box" aria-labelledby="budget-heading">
+          <div class="budget-heading"><h3 id="budget-heading">💰 Budget Guard</h3><span class="saved-pill">Auto-save</span></div>
+          <div class="budget-entry">
+            <div class="field"><label for="budget-limit">Your spending limit ($)</label><input id="budget-limit" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01" placeholder="e.g. 100"></div>
+            <button class="secondary" id="reset-budget" type="button">Clear</button>
+          </div>
+          <p class="hint">Your cart total includes the estimated discount and tax.</p>
+          <p class="budget-feedback" id="budget-feedback">Set a spending limit to track your cart.</p>
+          <div class="budget-track" id="budget-track" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="budget-fill" id="budget-fill"></span></div>
+          <div class="budget-stats"><span>Cart total: <strong id="budget-spent">$0.00</strong></span><span>Budget left: <strong id="budget-remaining">—</strong></span></div>
+        </section>
+
         <div class="summary-lines" aria-live="polite" aria-atomic="true">
           <div class="summary-row"><span>Items subtotal</span><strong id="subtotal">$0.00</strong></div>
           <div class="summary-row discount-total"><span>Discount</span><strong id="discount-total">−$0.00</strong></div>
@@ -181,7 +249,8 @@
 
   <script>
     'use strict';
-    const STORAGE_KEY = 'taxBuddyV3State';
+    const STORAGE_KEY = 'taxBuddyV4State';
+    const LEGACY_STORAGE_KEY = 'taxBuddyV3State';
     const DEFAULT_RATE = '8.875';
     let cart = [];
     let nextId = 1;
@@ -197,6 +266,12 @@
     const quantityInput = $('item-qty');
     const rateInput = $('tax-rate');
     const discountInput = $('discount-rate');
+    const budgetInput = $('budget-limit');
+    const budgetFeedback = $('budget-feedback');
+    const budgetTrack = $('budget-track');
+    const budgetFill = $('budget-fill');
+    const budgetSpent = $('budget-spent');
+    const budgetRemaining = $('budget-remaining');
     const presetSelect = $('tax-preset');
     const presetNameInput = $('preset-name');
     const cartList = $('cart-list');
@@ -211,6 +286,7 @@
     const receiptButton = $('download-receipt');
     const status = $('status');
     const saveStateLabel = $('save-state');
+    const compareResult = $('compare-result');
 
     const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
     const validRate = value => Number.isFinite(value) && value >= 0 && value <= 100;
@@ -241,6 +317,7 @@
         cart: cart.map(({ id, name, unitPriceCents, quantity }) => ({ id, name, unitPriceCents, quantity })),
         taxRate: rateInput.value,
         discountRate: discountInput.value,
+        budgetLimit: budgetInput.value,
         presets,
         nextId
       };
@@ -254,7 +331,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
         if (data && Array.isArray(data.cart)) {
@@ -263,6 +340,7 @@
         }
         if (typeof data.taxRate === 'string' && data.taxRate.trim() !== '' && validRate(Number(data.taxRate))) rateInput.value = data.taxRate;
         if (typeof data.discountRate === 'string' && data.discountRate.trim() !== '' && validRate(Number(data.discountRate))) discountInput.value = data.discountRate;
+        if (typeof data.budgetLimit === 'string' && data.budgetLimit.trim() !== '' && Number.isFinite(Number(data.budgetLimit)) && Number(data.budgetLimit) >= 0 && Number(data.budgetLimit) <= 999999.99) budgetInput.value = data.budgetLimit;
         if (Array.isArray(data.presets)) {
           const clean = data.presets.filter(p => p && typeof p.name === 'string' && p.name.trim() && p.name.length <= 30 && validRate(Number(p.rate))).slice(0, 20);
           if (clean.length) presets = clean;
@@ -349,6 +427,63 @@
       renderTotals();
     }
 
+    function renderBudget(totals) {
+      const rawBudget = budgetInput.value.trim();
+      budgetTrack.classList.remove('over');
+      if (rawBudget === '') {
+        budgetFeedback.className = 'budget-feedback';
+        budgetFeedback.textContent = 'Set a spending limit to track your cart.';
+        budgetSpent.textContent = totals.totalCents === null ? '—' : money(totals.totalCents);
+        budgetRemaining.textContent = '—';
+        budgetFill.style.width = '0%';
+        budgetTrack.setAttribute('aria-valuenow', '0');
+        budgetTrack.setAttribute('aria-valuetext', 'No budget set');
+        return;
+      }
+      const budgetValue = Number(rawBudget);
+      if (!Number.isFinite(budgetValue) || budgetValue < 0 || budgetValue > 999999.99) {
+        budgetFeedback.className = 'budget-feedback over';
+        budgetFeedback.textContent = 'Enter a budget from $0.00 to $999,999.99.';
+        budgetSpent.textContent = '—';
+        budgetRemaining.textContent = '—';
+        budgetFill.style.width = '0%';
+        budgetTrack.setAttribute('aria-valuenow', '0');
+        budgetTrack.setAttribute('aria-valuetext', 'Invalid budget');
+        return;
+      }
+      if (totals.totalCents === null) {
+        budgetFeedback.className = 'budget-feedback';
+        budgetFeedback.textContent = 'Fix the tax and discount rates to check your budget.';
+        budgetSpent.textContent = '—';
+        budgetRemaining.textContent = '—';
+        budgetFill.style.width = '0%';
+        budgetTrack.setAttribute('aria-valuenow', '0');
+        budgetTrack.setAttribute('aria-valuetext', 'Cart total unavailable');
+        return;
+      }
+      const budgetCents = Math.round((budgetValue + Number.EPSILON) * 100);
+      const remainingCents = budgetCents - totals.totalCents;
+      const percent = budgetCents === 0 ? (totals.totalCents > 0 ? 100 : 0) : Math.min(100, (totals.totalCents / budgetCents) * 100);
+      budgetSpent.textContent = money(totals.totalCents);
+      budgetFill.style.width = `${percent}%`;
+      budgetTrack.setAttribute('aria-valuenow', String(Math.round(percent)));
+      budgetTrack.setAttribute('aria-valuetext', `${Math.round(percent)} percent of budget used`);
+      if (remainingCents < 0) {
+        budgetTrack.classList.add('over');
+        budgetFeedback.className = 'budget-feedback over';
+        budgetFeedback.textContent = `You're ${money(Math.abs(remainingCents))} over your budget.`;
+        budgetRemaining.textContent = `${money(Math.abs(remainingCents))} over`;
+      } else if (remainingCents === 0) {
+        budgetFeedback.className = 'budget-feedback good';
+        budgetFeedback.textContent = 'Exactly on budget. Nice tracking!';
+        budgetRemaining.textContent = money(0);
+      } else {
+        budgetFeedback.className = 'budget-feedback good';
+        budgetFeedback.textContent = `You're within budget with ${money(remainingCents)} left.`;
+        budgetRemaining.textContent = money(remainingCents);
+      }
+    }
+
     function renderTotals() {
       const totals = getTotals();
       subtotalOutput.textContent = money(totals.subtotalCents);
@@ -362,6 +497,7 @@
         totalOutput.textContent = money(totals.totalCents);
         if (status.textContent.startsWith('Enter valid tax')) status.textContent = '';
       }
+      renderBudget(totals);
       saveState();
     }
 
@@ -403,6 +539,8 @@
     rateInput.addEventListener('input', () => { status.textContent = ''; renderTotals(); });
     discountInput.addEventListener('input', () => { status.textContent = ''; renderTotals(); });
     $('reset-discount').addEventListener('click', () => { discountInput.value = '0'; status.textContent = 'Discount reset.'; renderTotals(); });
+    budgetInput.addEventListener('input', () => { status.textContent = ''; renderTotals(); });
+    $('reset-budget').addEventListener('click', () => { budgetInput.value = ''; status.textContent = 'Budget cleared.'; renderTotals(); });
 
     $('apply-preset').addEventListener('click', () => {
       const index = Number(presetSelect.value);
@@ -466,6 +604,71 @@
       link.href = url; link.download = 'tax-buddy-receipt.txt';
       document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
       status.textContent = 'Receipt downloaded.';
+    });
+
+    function comparePrices() {
+      const nameA = $('compare-name-a').value.trim() || 'Product A';
+      const nameB = $('compare-name-b').value.trim() || 'Product B';
+      const priceRawA = $('compare-price-a').value.trim();
+      const priceRawB = $('compare-price-b').value.trim();
+      const sizeRawA = $('compare-size-a').value.trim();
+      const sizeRawB = $('compare-size-b').value.trim();
+      const unitA = $('compare-unit-a').value.trim();
+      const unitB = $('compare-unit-b').value.trim();
+      const priceA = Number(priceRawA);
+      const priceB = Number(priceRawB);
+      const sizeA = Number(sizeRawA);
+      const sizeB = Number(sizeRawB);
+
+      if (priceRawA === '' || priceRawB === '' || !Number.isFinite(priceA) || !Number.isFinite(priceB) || priceA < 0 || priceB < 0 || priceA > 999999.99 || priceB > 999999.99) {
+        compareResult.textContent = 'Enter both package prices from $0.00 to $999,999.99.';
+        return;
+      }
+      if (sizeRawA === '' || sizeRawB === '' || !Number.isFinite(sizeA) || !Number.isFinite(sizeB) || sizeA <= 0 || sizeB <= 0 || sizeA > 1000000 || sizeB > 1000000) {
+        compareResult.textContent = 'Enter a package size greater than 0 for both products.';
+        return;
+      }
+      if (!unitA || !unitB || unitA.toLowerCase() !== unitB.toLowerCase()) {
+        compareResult.textContent = 'Use the same unit for both products, such as oz, mL, or count.';
+        return;
+      }
+
+      const perUnitA = priceA / sizeA;
+      const perUnitB = priceB / sizeB;
+      const unitLabel = unitA;
+      const unitMoney = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(value);
+      compareResult.replaceChildren();
+      const heading = document.createElement('strong');
+      const detail = document.createElement('span');
+      detail.className = 'compare-detail';
+      detail.textContent = `${nameA}: ${unitMoney(perUnitA)} per ${unitLabel} · ${nameB}: ${unitMoney(perUnitB)} per ${unitLabel}.`;
+      const gap = Math.abs(perUnitA - perUnitB);
+      if (Math.abs(perUnitA - perUnitB) < 0.000000001) {
+        heading.textContent = 'Both products have the same unit price.';
+      } else {
+        const winner = perUnitA < perUnitB ? nameA : nameB;
+        const moreExpensive = perUnitA < perUnitB ? nameB : nameA;
+        heading.textContent = `${winner} is the better value by unit price.`;
+        const extra = document.createElement('span');
+        extra.className = 'compare-detail';
+        extra.textContent = `It costs ${unitMoney(gap)} less per ${unitLabel} than ${moreExpensive}.`;
+        compareResult.append(heading, detail, extra);
+        return;
+      }
+      compareResult.append(heading, detail);
+    }
+
+    $('compare-prices').addEventListener('click', comparePrices);
+    $('reset-comparison').addEventListener('click', () => {
+      $('compare-name-a').value = 'Product A';
+      $('compare-name-b').value = 'Product B';
+      $('compare-price-a').value = '';
+      $('compare-price-b').value = '';
+      $('compare-size-a').value = '';
+      $('compare-size-b').value = '';
+      $('compare-unit-a').value = 'oz';
+      $('compare-unit-b').value = 'oz';
+      compareResult.textContent = 'Enter both package prices and sizes, then compare.';
     });
 
     loadState();
