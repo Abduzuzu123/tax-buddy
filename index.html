@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Tax Buddy is a shopping cart sales tax estimator with budget tracking, unit price comparisons, discounts, tax presets, and receipts.">
-  <title>Tax Buddy V4 | Smart Shopper</title>
+  <meta name="description" content="Tax Buddy is a shopping helper with a cart, budget guard, price comparisons, saved lists, spending history, discounts, receipts, and restaurant check splitting.">
+  <title>Tax Buddy V5 | Shopping & Restaurant Check Splitter</title>
   <style>
     :root {
       color-scheme: dark;
@@ -140,13 +140,198 @@
       .grand-total strong { font-size: 1.75rem; }
       .preset-save { grid-template-columns: 1fr; }
     }
+
+    /* V5 additions: navigation, lists, history, dialogs, and theme switch. */
+    .top-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px; }
+    .top-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+    .top-actions button { min-height:38px; padding:8px 11px; font-size:.82rem; }
+    .hero-kicker { margin-top:12px; color:var(--muted); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .feature-strip { display:flex; flex-wrap:wrap; gap:8px; margin:-10px 0 22px; }
+    .feature-chip { padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--muted); font-size:.76rem; font-weight:750; }
+    .lists-section { margin-top:24px; padding-top:21px; border-top:1px solid var(--line); }
+    .lists-intro { margin:-7px 0 14px; color:var(--muted); font-size:.84rem; }
+    .list-save-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; align-items:end; }
+    .list-save-row input { height:42px; }
+    .list-controls { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; margin-top:10px; }
+    .list-controls button { min-height:42px; padding:8px 10px; font-size:.83rem; }
+    .list-preview { display:grid; gap:8px; margin-top:13px; }
+    .list-card { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 13px; border:1px solid var(--line); border-radius:13px; background:rgb(13 23 40 / 45%); }
+    .list-card strong { display:block; overflow-wrap:anywhere; }
+    .list-card small { color:var(--muted); }
+    .history-card { margin-top:18px; }
+    .insight-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:4px 0 18px; }
+    .insight { min-width:0; padding:14px; border:1px solid var(--line); border-radius:15px; background:rgb(13 23 40 / 48%); }
+    .insight span { display:block; color:var(--muted); font-size:.76rem; }
+    .insight strong { display:block; margin-top:4px; color:var(--mint); font-size:1.25rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+    .history-list { display:grid; gap:9px; }
+    .history-entry { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 13px; border:1px solid var(--line); border-radius:13px; background:rgb(13 23 40 / 45%); }
+    .history-entry strong { display:block; }
+    .history-entry small { display:block; margin-top:3px; color:var(--muted); }
+    .history-entry .history-total { white-space:nowrap; text-align:right; font-weight:850; font-variant-numeric:tabular-nums; }
+    .history-empty { padding:18px; border:1px dashed #40516e; border-radius:14px; color:var(--muted); text-align:center; }
+    .history-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+    .history-actions button { font-size:.82rem; }
+    .modal { width:min(560px,calc(100% - 28px)); max-height:min(86vh,760px); padding:0; border:1px solid var(--line); border-radius:22px; background:var(--panel); color:var(--text); box-shadow:0 28px 90px #0009; }
+    .modal::backdrop { background:rgb(2 7 16 / 72%); backdrop-filter:blur(5px); }
+    .modal-inner { padding:25px; }
+    .modal-kicker { color:var(--mint); font-size:.74rem; font-weight:850; letter-spacing:.13em; text-transform:uppercase; }
+    .modal h2 { margin:7px 0 9px; font-size:1.55rem; }
+    .modal p, .modal li { color:var(--muted); }
+    .modal ul { padding-left:20px; }
+    .modal-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:20px; }
+    .modal-actions button { flex:1; }
+    .about-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:15px; }
+    .about-tile { padding:12px; border:1px solid var(--line); border-radius:13px; background:var(--field); }
+    .about-tile strong { display:block; }
+    .about-tile span { color:var(--muted); font-size:.8rem; }
+    .small-print { color:var(--muted); font-size:.78rem; }
+    .secondary { color:var(--text); }
+    body[data-theme="light"] {
+      color-scheme:light;
+      --bg:#f2f7f5; --panel:#ffffff; --panel-2:#edf4f1; --field:#ffffff;
+      --line:#d4e0dc; --text:#172b27; --muted:#5b716a; --mint:#137a56;
+      --mint-ink:#ffffff; --danger:#b42335; --shadow:0 18px 45px rgb(30 68 55 / 10%);
+      background:radial-gradient(circle at 12% 3%,#d7eee4 0,transparent 36%),var(--bg);
+    }
+    body[data-theme="light"] .card { background:linear-gradient(155deg,#fff,#f8fbf9); }
+    body[data-theme="light"] label { color:#29443b; }
+    body[data-theme="light"] .cart-item,
+    body[data-theme="light"] .compare-product,
+    body[data-theme="light"] .discount-box,
+    body[data-theme="light"] .budget-box,
+    body[data-theme="light"] .list-card,
+    body[data-theme="light"] .history-entry,
+    body[data-theme="light"] .insight { background:#f5faf7; }
+    body[data-theme="light"] .budget-track { background:#e6efea; border-color:#c7d8d0; }
+    body[data-theme="light"] .empty, body[data-theme="light"] .history-empty { border-color:#b9cbc2; }
+    body[data-theme="light"] .footer-note { color:#71847c; }
+    body[data-theme="light"] .modal { background:#fff; }
+    body[data-theme="light"] .about-tile { background:#f5faf7; }
+    body[data-theme="light"] button:focus-visible { outline-color:#213b32; }
+    @media (max-width:680px) {
+      .top-header { display:block; }
+      .top-actions { justify-content:flex-start; margin-top:14px; }
+      .top-actions button { flex:1 1 auto; }
+      .list-controls { grid-template-columns:1fr 1fr; }
+      .list-controls select { grid-column:1 / -1; }
+      .insight-grid { grid-template-columns:1fr; }
+      .history-entry { align-items:flex-start; }
+    }
+    @media (max-width:430px) {
+      body { padding:17px 10px 28px; }
+      .list-save-row { grid-template-columns:1fr; }
+      .list-controls { grid-template-columns:1fr; }
+      .list-controls select { grid-column:auto; }
+      .history-actions { display:grid; grid-template-columns:1fr; }
+      .about-grid { grid-template-columns:1fr; }
+      .modal-inner { padding:20px; }
+    }
+
+    /* V5 finale: split the current grand total fairly, down to the cent. */
+    .split-card { margin-top:16px; }
+    .split-intro { margin:-7px 0 15px; color:var(--muted); font-size:.86rem; }
+    .split-controls { display:grid; grid-template-columns:minmax(160px,.65fr) minmax(0,1fr); gap:12px; align-items:end; }
+    .split-controls input { height:44px; }
+    .split-summary { margin:14px 0 10px; color:var(--muted); font-size:.88rem; }
+    .split-breakdown { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .split-person { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgb(13 23 40 / 45%); }
+    .split-person span { color:var(--muted); }
+    .split-person strong { color:var(--mint); font-variant-numeric:tabular-nums; }
+    .split-note { margin:11px 0 0; color:var(--muted); font-size:.78rem; }
+    .split-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
+    .split-actions button { flex:1; }
+    body[data-theme="light"] .split-person { background:#f5faf7; }
+    @media (max-width:520px) {
+      .split-controls, .split-breakdown { grid-template-columns:1fr; }
+    }
+
+
+    /* Restaurant Check Splitter: separately tracks diners, shared items, tax, and tip. */
+    .restaurant-card { margin-top:18px; }
+    .restaurant-intro { margin:-7px 0 17px; max-width:780px; color:var(--muted); font-size:.88rem; }
+    .restaurant-topgrid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(120px,.7fr) minmax(120px,.7fr); gap:11px; align-items:end; }
+    .restaurant-topgrid input { height:43px; }
+    .restaurant-workgrid { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:14px; margin-top:16px; }
+    .restaurant-panel { min-width:0; padding:15px; border:1px solid var(--line); border-radius:16px; background:rgb(13 23 40 / 42%); }
+    .restaurant-panel h3 { margin-bottom:5px; }
+    .restaurant-panel-intro { margin:0 0 12px; color:var(--muted); font-size:.78rem; }
+    .diner-add-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
+    .diner-add-row input { height:41px; }
+    .diner-add-row button { min-height:41px; }
+    .diner-list { display:grid; gap:8px; margin-top:12px; }
+    .diner-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; }
+    .diner-row input { height:39px; font-size:.9rem; }
+    .diner-remove { min-height:35px; padding:5px 9px; color:var(--danger); }
+    .restaurant-item-form { display:grid; grid-template-columns:minmax(0,1fr) 110px 84px; gap:9px; align-items:end; }
+    .restaurant-item-form input { height:42px; }
+    .restaurant-assignees { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; }
+    .assignee-chip { display:inline-flex; align-items:center; gap:7px; padding:7px 9px; border:1px solid var(--line); border-radius:999px; background:var(--field); color:var(--text); font-size:.8rem; }
+    .assignee-chip input { width:16px; height:16px; margin:0; accent-color:var(--mint); }
+    .restaurant-add-item { width:100%; margin-top:12px; }
+    .restaurant-items-wrap { margin-top:17px; }
+    .restaurant-items-list { display:grid; gap:8px; margin-top:10px; }
+    .restaurant-line { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding:12px 13px; border:1px solid var(--line); border-radius:13px; background:rgb(13 23 40 / 48%); }
+    .restaurant-line strong { display:block; overflow-wrap:anywhere; }
+    .restaurant-line small { display:block; margin-top:3px; color:var(--muted); }
+    .restaurant-line-end { display:flex; align-items:center; gap:10px; }
+    .restaurant-line-end strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .restaurant-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin-top:17px; }
+    .restaurant-stat { min-width:0; padding:12px; border:1px solid var(--line); border-radius:13px; background:rgb(13 23 40 / 42%); }
+    .restaurant-stat span { display:block; color:var(--muted); font-size:.76rem; }
+    .restaurant-stat strong { display:block; margin-top:4px; font-size:1.12rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .restaurant-stat.total { border-color:#4b806e; }
+    .restaurant-stat.total strong { color:var(--mint); font-size:1.35rem; }
+    .restaurant-shares { display:grid; gap:8px; margin-top:17px; }
+    .restaurant-share-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:11px 13px; border:1px solid var(--line); border-radius:13px; background:rgb(13 23 40 / 45%); }
+    .restaurant-share-name { min-width:0; }
+    .restaurant-share-name strong { display:block; overflow-wrap:anywhere; }
+    .restaurant-share-name small { display:block; color:var(--muted); font-size:.75rem; }
+    .restaurant-share-total { color:var(--mint); font-weight:850; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .settled-label { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:.76rem; white-space:nowrap; }
+    .settled-label input { width:16px; height:16px; margin:0; accent-color:var(--mint); }
+    .restaurant-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:15px; }
+    .restaurant-actions button { flex:1; }
+    .restaurant-status { min-height:1.3em; margin:11px 0 0; color:#ffd18f; font-size:.82rem; }
+    .restaurant-footnote { margin:10px 0 0; color:var(--muted); font-size:.77rem; }
+    body[data-theme="light"] .restaurant-panel,
+    body[data-theme="light"] .restaurant-line,
+    body[data-theme="light"] .restaurant-stat,
+    body[data-theme="light"] .restaurant-share-row { background:#f5faf7; }
+    @media (max-width:700px) {
+      .restaurant-workgrid { grid-template-columns:1fr; }
+      .restaurant-topgrid { grid-template-columns:1fr 1fr; }
+      .restaurant-topgrid .field:first-child { grid-column:1 / -1; }
+      .restaurant-summary { grid-template-columns:1fr 1fr; }
+    }
+    @media (max-width:480px) {
+      .restaurant-item-form { grid-template-columns:1fr 1fr; }
+      .restaurant-item-form .field:first-child { grid-column:1 / -1; }
+      .restaurant-line { grid-template-columns:1fr; }
+      .restaurant-line-end { justify-content:space-between; }
+      .restaurant-share-row { grid-template-columns:minmax(0,1fr) auto; }
+      .settled-label { grid-column:1 / -1; justify-self:end; }
+      .restaurant-actions { display:grid; grid-template-columns:1fr; }
+    }
+
   </style>
 </head>
 <body>
   <main>
-    <div class="topline"><span class="logo" aria-hidden="true">🧮</span><span>Your shopping math sidekick</span></div>
-    <h1>Tax Buddy <span class="version">V4 SMART SHOPPER</span></h1>
-    <p class="intro">Build your cart, stay within a budget, compare unit prices, apply discounts, and make a simple receipt.</p>
+    <div class="top-header">
+      <div>
+        <div class="topline"><span class="logo" aria-hidden="true">🧮</span><span>Your shopping math sidekick</span></div>
+        <h1>Tax Buddy <span class="version">V5 COMMAND CENTER</span></h1>
+        <p class="intro">Plan shopping trips, split restaurant checks, track your budget, compare prices, save lists, review spending, and estimate tax.</p>
+      </div>
+      <nav class="top-actions" aria-label="Site tools">
+        <button id="open-tutorial" type="button">? Quick guide</button>
+        <button id="open-about" type="button">About</button>
+        <button id="toggle-theme" type="button" aria-label="Switch color theme">☀️ Light mode</button>
+      </nav>
+    </div>
+    <div class="feature-strip" aria-label="Tax Buddy features">
+      <span class="feature-chip">🛒 Shopping cart</span><span class="feature-chip">💰 Budget Guard</span><span class="feature-chip">⚖️ Price compare</span><span class="feature-chip">📝 Saved lists</span><span class="feature-chip">📊 Spending history</span><span class="feature-chip">🤝 Split total</span><span class="feature-chip">🍽️ Restaurant checks</span>
+    </div>
 
     <div class="layout">
       <section class="card" aria-labelledby="cart-heading">
@@ -163,6 +348,21 @@
           <button class="primary add-button" type="submit">＋ Add item to cart</button>
         </form>
         <div class="cart-list" id="cart-list" aria-live="polite" aria-relevant="additions removals text"><div class="empty"><span class="empty-icon" aria-hidden="true">🛍️</span>Your cart is empty. Add your first item above.</div></div>
+
+        <section class="lists-section" aria-labelledby="lists-heading">
+          <div class="card-heading"><h2 id="lists-heading">📝 Shopping lists</h2><span class="count" id="list-count">0 saved</span></div>
+          <p class="lists-intro">Save this cart as a reusable list, then load it for another shopping trip. Lists stay on this browser and device.</p>
+          <div class="list-save-row">
+            <div class="field"><label for="list-name">New list name</label><input id="list-name" type="text" maxlength="40" placeholder="e.g. Weekly groceries" autocomplete="off"></div>
+            <button class="primary" id="save-list" type="button">Save current cart</button>
+          </div>
+          <div class="list-controls">
+            <select id="saved-list-select" aria-label="Choose a saved shopping list"><option value="">Choose a saved list</option></select>
+            <button id="load-list" type="button">Load list</button>
+            <button class="danger" id="delete-list" type="button">Delete</button>
+          </div>
+          <div class="list-preview" id="list-preview" aria-live="polite"><div class="history-empty">No saved lists yet. Add items and save your first list.</div></div>
+        </section>
 
         <section class="comparison" aria-labelledby="comparison-heading">
           <div class="card-heading"><h2 id="comparison-heading">⚖️ Price comparison</h2><span class="count">V4 tool</span></div>
@@ -235,25 +435,154 @@
         </div>
         <div class="summary-actions">
           <button class="primary" id="download-receipt" type="button">Download receipt</button>
+          <button id="save-trip" type="button" disabled>Save trip to spending history</button>
           <div class="action-pair"><button id="copy-total" type="button">Copy total</button><button class="danger" id="clear-cart" type="button" disabled>Clear cart</button></div>
+          <button class="secondary" id="export-data" type="button">Export my Tax Buddy data</button>
         </div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
       </aside>
     </div>
 
+
+
+    <section class="card restaurant-card" id="restaurant-mode" aria-labelledby="restaurant-heading">
+      <div class="card-heading"><h2 id="restaurant-heading">🍽️ Restaurant Check Splitter</h2><span class="saved-pill">New feature</span></div>
+      <p class="restaurant-intro">Add the people at your table, enter each dish or shared item, and choose who had it. Tax and tip are estimated and divided fairly based on each person's assigned items. This is a calculator only; it does not charge anyone or send payments.</p>
+
+      <div class="restaurant-topgrid">
+        <div class="field"><label for="restaurant-name">Restaurant name (optional)</label><input id="restaurant-name" type="text" maxlength="60" placeholder="e.g. Pizza Place" autocomplete="off"></div>
+        <div class="field"><label for="restaurant-tax">Tax rate (%)</label><input id="restaurant-tax" type="number" inputmode="decimal" min="0" max="100" step="0.001" value="8.875"></div>
+        <div class="field"><label for="restaurant-tip">Tip (%)</label><input id="restaurant-tip" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="18"></div>
+      </div>
+      <p class="hint">Tip is estimated on the food subtotal before tax. Change both rates to match the receipt or your table's agreement.</p>
+
+      <div class="restaurant-workgrid">
+        <section class="restaurant-panel" aria-labelledby="diners-heading">
+          <h3 id="diners-heading">👥 Who's at the table?</h3>
+          <p class="restaurant-panel-intro">Rename the diners or add up to 12 people.</p>
+          <div class="diner-add-row">
+            <div class="field"><label for="new-diner-name">New person's name</label><input id="new-diner-name" type="text" maxlength="24" placeholder="e.g. Alex" autocomplete="off"></div>
+            <button class="primary" id="add-diner" type="button">＋ Add</button>
+          </div>
+          <div class="diner-list" id="restaurant-diners" aria-live="polite"></div>
+        </section>
+
+        <section class="restaurant-panel" aria-labelledby="dish-heading">
+          <h3 id="dish-heading">🍽️ Add dishes or shared items</h3>
+          <p class="restaurant-panel-intro">Choose everyone who should share this line. Select all diners for a shared appetizer.</p>
+          <form id="restaurant-item-form" novalidate>
+            <div class="restaurant-item-form">
+              <div class="field"><label for="restaurant-item-name">Dish / item</label><input id="restaurant-item-name" type="text" maxlength="60" placeholder="e.g. Margherita pizza" required></div>
+              <div class="field"><label for="restaurant-item-price">Price ($)</label><input id="restaurant-item-price" type="number" inputmode="decimal" min="0" max="999999.99" step="0.01" placeholder="18.00" required></div>
+              <div class="field"><label for="restaurant-item-qty">Qty</label><input id="restaurant-item-qty" type="number" inputmode="numeric" min="1" max="99" step="1" value="1" required></div>
+            </div>
+            <div class="field" style="margin-top:12px"><label>Who shares this item?</label><div class="restaurant-assignees" id="restaurant-assignees"></div></div>
+            <button class="primary restaurant-add-item" type="submit">＋ Add item to restaurant bill</button>
+          </form>
+        </section>
+      </div>
+
+      <div class="restaurant-items-wrap">
+        <div class="card-heading"><h3>Bill items</h3><span class="count" id="restaurant-item-count">0 items</span></div>
+        <div class="restaurant-items-list" id="restaurant-items" aria-live="polite"><div class="empty">Add the first dish to start splitting the check.</div></div>
+      </div>
+
+      <div class="restaurant-summary" aria-live="polite" aria-atomic="true">
+        <div class="restaurant-stat"><span>Food subtotal</span><strong id="restaurant-subtotal">$0.00</strong></div>
+        <div class="restaurant-stat"><span>Estimated tax</span><strong id="restaurant-tax-total">$0.00</strong></div>
+        <div class="restaurant-stat"><span>Estimated tip</span><strong id="restaurant-tip-total">$0.00</strong></div>
+        <div class="restaurant-stat total"><span>Full check</span><strong id="restaurant-grand-total">$0.00</strong></div>
+      </div>
+
+      <div class="restaurant-items-wrap">
+        <div class="card-heading"><h3>💵 What each person owes</h3><span class="count">Tax + tip included</span></div>
+        <div class="restaurant-shares" id="restaurant-shares" aria-live="polite"><div class="empty">Each person's share will appear here.</div></div>
+      </div>
+      <div class="restaurant-actions">
+        <button class="primary" id="copy-restaurant-summary" type="button" disabled>Copy split summary</button>
+        <button id="download-restaurant-receipt" type="button" disabled>Download check breakdown</button>
+        <button class="danger" id="clear-restaurant-bill" type="button" disabled>Clear restaurant bill</button>
+      </div>
+      <p class="restaurant-status" id="restaurant-status" role="status" aria-live="polite"></p>
+      <p class="restaurant-footnote">Each dish is split evenly among the people selected for that item. Tax and tip are then shared in proportion to each person's food subtotal. Rounding is adjusted so all shares add up exactly to the check. Marking someone settled is only a note; Tax Buddy does not process payments.</p>
+    </section>
+
+    <section class="card split-card" aria-labelledby="split-heading">
+      <div class="card-heading"><h2 id="split-heading">🤝 Split the total</h2><span class="count">Final V5 tool</span></div>
+      <p class="split-intro">Sharing a shopping trip? Divide your current grand total, including discount and estimated tax, between 2–20 people. Any leftover cents are distributed fairly so the shares always add up exactly.</p>
+      <div class="split-controls">
+        <div class="field"><label for="split-people">Number of people</label><input id="split-people" type="number" inputmode="numeric" min="2" max="20" step="1" value="2"></div>
+        <button class="primary" id="copy-split" type="button" disabled>Copy split breakdown</button>
+      </div>
+      <p class="split-summary" id="split-summary" role="status" aria-live="polite">Add items to your cart to calculate each share.</p>
+      <div class="split-breakdown" id="split-breakdown" aria-live="polite" aria-label="Amount each person pays"></div>
+      <p class="split-note" id="split-note">The total is split to the nearest cent. If it cannot divide evenly, some people pay one cent more.</p>
+    </section>
+
+    <section class="card history-card" aria-labelledby="history-heading">
+      <div class="card-heading"><div><h2 id="history-heading">📊 Savings & spending history</h2><p class="hint">Trips appear here only after you choose “Save trip to spending history.”</p></div><span class="count" id="history-count">0 trips</span></div>
+      <div class="insight-grid">
+        <div class="insight"><span>Recorded discounts (estimated)</span><strong id="saved-discounts">$0.00</strong></div>
+        <div class="insight"><span>Trips saved</span><strong id="saved-trips">0</strong></div>
+        <div class="insight"><span>Recorded spending</span><strong id="recorded-spending">$0.00</strong></div>
+      </div>
+      <div class="history-list" id="history-list" aria-live="polite"><div class="history-empty">No saved trips yet. Save a shopping trip to start your history.</div></div>
+      <div class="history-actions"><button id="clear-history" class="danger" type="button" disabled>Clear spending history</button></div>
+    </section>
+
     <footer>
       Estimate only. Tax rules vary by location and product. Tax Buddy applies one rate to the discounted cart subtotal and does not determine which items are taxable.
-      <div class="footer-note">Your cart, discount, and saved rates are stored only in this browser on this device. They are not sent to Tax Buddy or uploaded to an account.</div>
+      <div class="footer-note">Your cart, lists, history, settings, presets, and restaurant check are stored only in this browser on this device. They are not sent to Tax Buddy or uploaded to an account. Export your data if you want a backup.</div>
+      <div class="footer-note">Tax Buddy V5 is a personal shopping and bill-splitting estimator, not a checkout, payment, tax filing, or financial service.</div>
     </footer>
   </main>
 
+  <dialog class="modal" id="welcome-dialog" aria-labelledby="welcome-title">
+    <div class="modal-inner">
+      <div class="modal-kicker">Welcome to Tax Buddy V5</div>
+      <h2 id="welcome-title">Your shopping command center.</h2>
+      <p>Build a cart, see an estimated total, and keep your shopping plans organized. Here's the quick tour:</p>
+      <ul>
+        <li><strong>Cart & tax:</strong> add items, set a tax rate, and apply a discount.</li>
+        <li><strong>Budget Guard:</strong> enter a spending limit and watch the remaining amount.</li>
+        <li><strong>Price comparison:</strong> compare two package prices using the same unit.</li>
+        <li><strong>Shopping lists:</strong> save a cart and load it another day.</li>
+        <li><strong>History & backup:</strong> save completed estimates and export your data.</li>
+        <li><strong>Split the total:</strong> divide a shopping total between 2–20 people.</li>
+        <li><strong>Restaurant Check Splitter:</strong> assign dishes to diners, split shared plates, then estimate tax, tip, and each person's share.</li>
+      </ul>
+      <p class="small-print">Your data stays in this browser on this device unless you export it. Tax totals are estimates and may not match an actual checkout.</p>
+      <div class="modal-actions"><button class="primary" id="close-welcome" type="button">Let's shop</button><button id="welcome-about" type="button">About Tax Buddy</button></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="about-dialog" aria-labelledby="about-title">
+    <div class="modal-inner">
+      <div class="modal-kicker">About this project</div>
+      <h2 id="about-title">Tax Buddy V5</h2>
+      <p>Tax Buddy is a shopping-math project that helps organize carts, compare prices, and split restaurant checks.</p>
+      <div class="about-grid">
+        <div class="about-tile"><strong>Shopping math</strong><span>Subtotal, discounts, estimated tax, and totals.</span></div>
+        <div class="about-tile"><strong>Planning tools</strong><span>Budget tracking, reusable lists, and unit-price comparison.</span></div>
+        <div class="about-tile"><strong>Restaurant check splitter</strong><span>Assign dishes to diners and estimate each share with tax and tip.</span></div>
+        <div class="about-tile"><strong>Private by default</strong><span>Data is stored locally in this browser.</span></div>
+        <div class="about-tile"><strong>Portable backup</strong><span>Export your lists and history as a JSON file.</span></div>
+      </div>
+      <p class="small-print">Tax Buddy does not verify local tax rules or determine which products are taxable. Check actual prices and tax at checkout.</p>
+      <div class="modal-actions"><button class="primary" id="close-about" type="button">Close</button></div>
+    </div>
+  </dialog>
+
   <script>
     'use strict';
-    const STORAGE_KEY = 'taxBuddyV4State';
-    const LEGACY_STORAGE_KEY = 'taxBuddyV3State';
+    const STORAGE_KEY = 'taxBuddyV5State';
+    const LEGACY_STORAGE_KEYS = ['taxBuddyV4State', 'taxBuddyV3State'];
     const DEFAULT_RATE = '8.875';
     let cart = [];
     let nextId = 1;
+    let shoppingLists = [];
+    let spendingHistory = [];
+    let theme = 'dark';
     let presets = [
       { name: 'No tax', rate: 0 },
       { name: '8.875% example', rate: 8.875 }
@@ -287,6 +616,37 @@
     const status = $('status');
     const saveStateLabel = $('save-state');
     const compareResult = $('compare-result');
+    const listNameInput = $('list-name');
+    const savedListSelect = $('saved-list-select');
+    const listPreview = $('list-preview');
+    const historyList = $('history-list');
+    const saveTripButton = $('save-trip');
+    const splitPeopleInput = $('split-people');
+    const splitSummary = $('split-summary');
+    const splitBreakdown = $('split-breakdown');
+    const copySplitButton = $('copy-split');
+    let latestSplitText = '';
+
+    // Restaurant Mode is stored separately so the existing V5 shopping data is untouched.
+    const RESTAURANT_STORAGE_KEY = 'taxBuddyRestaurantV1';
+    let restaurantDiners = [
+      { id: 1, name: 'Person 1' },
+      { id: 2, name: 'Person 2' }
+    ];
+    let restaurantItems = [];
+    let nextRestaurantDinerId = 3;
+    let nextRestaurantItemId = 1;
+    let restaurantSettled = [];
+    let latestRestaurantSummary = '';
+    const restaurantDinersEl = $('restaurant-diners');
+    const restaurantAssigneesEl = $('restaurant-assignees');
+    const restaurantItemsEl = $('restaurant-items');
+    const restaurantSharesEl = $('restaurant-shares');
+    const restaurantStatus = $('restaurant-status');
+    const restaurantTaxInput = $('restaurant-tax');
+    const restaurantTipInput = $('restaurant-tip');
+    const welcomeDialog = $('welcome-dialog');
+    const aboutDialog = $('about-dialog');
 
     const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
     const validRate = value => Number.isFinite(value) && value >= 0 && value <= 100;
@@ -319,7 +679,11 @@
         discountRate: discountInput.value,
         budgetLimit: budgetInput.value,
         presets,
-        nextId
+        nextId,
+        shoppingLists,
+        spendingHistory,
+        splitPeople: splitPeopleInput.value,
+        theme
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -331,7 +695,13 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            raw = localStorage.getItem(legacyKey);
+            if (raw) break;
+          }
+        }
         if (!raw) return;
         const data = JSON.parse(raw);
         if (data && Array.isArray(data.cart)) {
@@ -346,6 +716,31 @@
           if (clean.length) presets = clean;
         }
         if (Number.isInteger(data.nextId) && data.nextId > 0) nextId = data.nextId;
+        if (Array.isArray(data.shoppingLists)) {
+          shoppingLists = data.shoppingLists.filter(list => list && typeof list.name === 'string' && list.name.trim() && Array.isArray(list.items))
+            .slice(0, 30).map((list, index) => ({
+              id: Number.isInteger(list.id) ? list.id : index + 1,
+              name: list.name.trim().slice(0, 40),
+              savedAt: typeof list.savedAt === 'string' ? list.savedAt : new Date().toISOString(),
+              items: list.items.filter(item => item && typeof item.name === 'string' && Number.isSafeInteger(item.unitPriceCents) && item.unitPriceCents >= 0 && Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 999)
+                .slice(0, 100).map((item, itemIndex) => ({ id: Number.isInteger(item.id) ? item.id : itemIndex + 1, name: item.name.slice(0, 60), unitPriceCents: item.unitPriceCents, quantity: item.quantity }))
+            }));
+        }
+        if (Array.isArray(data.spendingHistory)) {
+          spendingHistory = data.spendingHistory.filter(entry => entry && typeof entry.id === 'string' && typeof entry.savedAt === 'string' && Number.isSafeInteger(entry.totalCents) && entry.totalCents >= 0 && Number.isSafeInteger(entry.discountCents) && entry.discountCents >= 0)
+            .slice(0, 50).map(entry => ({
+              id: entry.id.slice(0, 80), savedAt: entry.savedAt,
+              subtotalCents: Number.isSafeInteger(entry.subtotalCents) && entry.subtotalCents >= 0 ? entry.subtotalCents : 0,
+              discountCents: entry.discountCents,
+              taxCents: Number.isSafeInteger(entry.taxCents) && entry.taxCents >= 0 ? entry.taxCents : 0,
+              totalCents: entry.totalCents,
+              rate: validRate(Number(entry.rate)) ? Number(entry.rate) : 0,
+              discountRate: validRate(Number(entry.discountRate)) ? Number(entry.discountRate) : 0,
+              itemCount: Number.isInteger(entry.itemCount) && entry.itemCount >= 0 ? entry.itemCount : 0
+            }));
+        }
+        if (typeof data.splitPeople === 'string' && Number.isInteger(Number(data.splitPeople)) && Number(data.splitPeople) >= 2 && Number(data.splitPeople) <= 20) splitPeopleInput.value = data.splitPeople;
+        if (data.theme === 'light' || data.theme === 'dark') theme = data.theme;
         nextId = Math.max(nextId, ...cart.map(item => item.id + 1), 1);
       } catch (error) {
         // If stored data is malformed or unavailable, start with an empty cart.
@@ -373,6 +768,7 @@
       itemCount.textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
       clearButton.disabled = cart.length === 0;
       receiptButton.disabled = cart.length === 0;
+      saveTripButton.disabled = cart.length === 0 || getTotals().totalCents === null;
       if (cart.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'empty';
@@ -484,6 +880,359 @@
       }
     }
 
+
+    function restaurantMoney(cents) { return money(cents); }
+
+    function saveRestaurantState() {
+      const payload = {
+        restaurantName: $('restaurant-name').value,
+        taxRate: restaurantTaxInput.value,
+        tipRate: restaurantTipInput.value,
+        diners: restaurantDiners,
+        items: restaurantItems,
+        nextDinerId: nextRestaurantDinerId,
+        nextItemId: nextRestaurantItemId,
+        settled: restaurantSettled
+      };
+      try { localStorage.setItem(RESTAURANT_STORAGE_KEY, JSON.stringify(payload)); }
+      catch { restaurantStatus.textContent = 'Restaurant auto-save is unavailable in this browser.'; }
+    }
+
+    function loadRestaurantState() {
+      try {
+        const raw = localStorage.getItem(RESTAURANT_STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') return;
+        if (typeof data.restaurantName === 'string') $('restaurant-name').value = data.restaurantName.slice(0, 60);
+        if (typeof data.taxRate === 'string' && data.taxRate.trim() !== '' && validRate(Number(data.taxRate))) restaurantTaxInput.value = data.taxRate;
+        if (typeof data.tipRate === 'string' && data.tipRate.trim() !== '' && validRate(Number(data.tipRate))) restaurantTipInput.value = data.tipRate;
+        if (Array.isArray(data.diners)) {
+          const cleanDiners = data.diners.filter(d => d && Number.isInteger(d.id) && d.id > 0 && typeof d.name === 'string' && d.name.trim())
+            .slice(0, 12).map(d => ({ id: d.id, name: d.name.trim().slice(0, 24) }));
+          if (cleanDiners.length >= 2) restaurantDiners = cleanDiners;
+        }
+        const dinerIds = new Set(restaurantDiners.map(d => d.id));
+        if (Array.isArray(data.items)) {
+          restaurantItems = data.items.filter(item => item && Number.isInteger(item.id) && typeof item.name === 'string' && Number.isSafeInteger(item.unitPriceCents) && item.unitPriceCents >= 0 && Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 99 && Array.isArray(item.dinerIds))
+            .slice(0, 100).map(item => ({
+              id: item.id,
+              name: item.name.trim().slice(0, 60),
+              unitPriceCents: item.unitPriceCents,
+              quantity: item.quantity,
+              dinerIds: [...new Set(item.dinerIds.filter(id => dinerIds.has(id))) ]
+            })).filter(item => item.name && item.dinerIds.length > 0);
+        }
+        if (Number.isInteger(data.nextDinerId) && data.nextDinerId > 0) nextRestaurantDinerId = data.nextDinerId;
+        if (Number.isInteger(data.nextItemId) && data.nextItemId > 0) nextRestaurantItemId = data.nextItemId;
+        if (Array.isArray(data.settled)) restaurantSettled = data.settled.filter(id => dinerIds.has(id));
+        nextRestaurantDinerId = Math.max(nextRestaurantDinerId, ...restaurantDiners.map(d => d.id + 1), 1);
+        nextRestaurantItemId = Math.max(nextRestaurantItemId, ...restaurantItems.map(item => item.id + 1), 1);
+      } catch {
+        // Start with a clean restaurant workspace if local data is malformed.
+        restaurantItems = [];
+      }
+    }
+
+    function renderRestaurantDiners() {
+      restaurantDinersEl.replaceChildren();
+      restaurantDiners.forEach(diner => {
+        const row = document.createElement('div');
+        row.className = 'diner-row';
+        const input = document.createElement('input');
+        input.type = 'text'; input.maxLength = 24; input.value = diner.name;
+        input.setAttribute('aria-label', `Name for diner ${diner.id}`);
+        input.addEventListener('change', () => {
+          const cleaned = input.value.trim().slice(0, 24);
+          if (!cleaned) { input.value = diner.name; restaurantStatus.textContent = 'A diner name cannot be blank.'; return; }
+          diner.name = cleaned;
+          renderRestaurantAssignees();
+          renderRestaurantItemsAndShares();
+          saveRestaurantState();
+        });
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'diner-remove danger'; remove.textContent = 'Remove';
+        remove.disabled = restaurantDiners.length <= 2 || restaurantItems.some(item => item.dinerIds.includes(diner.id));
+        remove.title = remove.disabled && restaurantItems.some(item => item.dinerIds.includes(diner.id)) ? 'Remove or reassign this diner\'s dishes first.' : 'Remove diner';
+        remove.addEventListener('click', () => {
+          if (restaurantDiners.length <= 2) { restaurantStatus.textContent = 'Keep at least two diners in the restaurant splitter.'; return; }
+          if (restaurantItems.some(item => item.dinerIds.includes(diner.id))) { restaurantStatus.textContent = 'Remove or reassign this diner\'s dishes before removing them.'; return; }
+          restaurantDiners = restaurantDiners.filter(d => d.id !== diner.id);
+          restaurantSettled = restaurantSettled.filter(id => id !== diner.id);
+          renderRestaurant(); saveRestaurantState();
+        });
+        row.append(input, remove);
+        restaurantDinersEl.append(row);
+      });
+    }
+
+    function renderRestaurantAssignees() {
+      restaurantAssigneesEl.replaceChildren();
+      restaurantDiners.forEach(diner => {
+        const label = document.createElement('label');
+        label.className = 'assignee-chip';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox'; checkbox.value = String(diner.id); checkbox.checked = true;
+        const text = document.createElement('span'); text.textContent = diner.name;
+        label.append(checkbox, text);
+        restaurantAssigneesEl.append(label);
+      });
+    }
+
+    function allocateRestaurantCents(totalCents, ids) {
+      const orderedIds = restaurantDiners.map(d => d.id).filter(id => ids.includes(id));
+      const result = new Map(orderedIds.map(id => [id, 0]));
+      if (!orderedIds.length || totalCents <= 0) return result;
+      const base = Math.floor(totalCents / orderedIds.length);
+      const extra = totalCents % orderedIds.length;
+      orderedIds.forEach((id, index) => result.set(id, base + (index < extra ? 1 : 0)));
+      return result;
+    }
+
+    function allocateRestaurantWeighted(totalCents, weights) {
+      const entries = restaurantDiners.map((diner, index) => ({ id: diner.id, weight: weights.get(diner.id) || 0, index }))
+        .filter(entry => entry.weight > 0);
+      const result = new Map(restaurantDiners.map(diner => [diner.id, 0]));
+      const weightTotal = entries.reduce((sum, entry) => sum + entry.weight, 0);
+      if (!weightTotal || totalCents <= 0) return result;
+      let allocated = 0;
+      const remainders = entries.map(entry => {
+        const exact = totalCents * entry.weight / weightTotal;
+        const base = Math.floor(exact);
+        result.set(entry.id, base);
+        allocated += base;
+        return { id: entry.id, remainder: exact - base, index: entry.index };
+      });
+      remainders.sort((a, b) => b.remainder - a.remainder || a.index - b.index);
+      for (let i = 0; i < totalCents - allocated; i++) {
+        const id = remainders[i % remainders.length].id;
+        result.set(id, result.get(id) + 1);
+      }
+      return result;
+    }
+
+    function getRestaurantTotals() {
+      const taxRaw = restaurantTaxInput.value.trim();
+      const tipRaw = restaurantTipInput.value.trim();
+      const taxRate = Number(taxRaw);
+      const tipRate = Number(tipRaw);
+      if (taxRaw === '' || !validRate(taxRate)) return { error: 'Enter a valid restaurant tax rate from 0 to 100%.' };
+      if (tipRaw === '' || !validRate(tipRate)) return { error: 'Enter a valid tip rate from 0 to 100%.' };
+      if (!restaurantItems.length) return { error: 'Add dishes to the restaurant bill first.' };
+      const foodByDiner = new Map(restaurantDiners.map(diner => [diner.id, 0]));
+      let subtotalCents = 0;
+      restaurantItems.forEach(item => {
+        const lineCents = item.unitPriceCents * item.quantity;
+        subtotalCents += lineCents;
+        const shares = allocateRestaurantCents(lineCents, item.dinerIds);
+        shares.forEach((cents, id) => foodByDiner.set(id, (foodByDiner.get(id) || 0) + cents));
+      });
+      const taxCents = Math.round(subtotalCents * taxRate / 100);
+      const tipCents = Math.round(subtotalCents * tipRate / 100);
+      const taxByDiner = allocateRestaurantWeighted(taxCents, foodByDiner);
+      const tipByDiner = allocateRestaurantWeighted(tipCents, foodByDiner);
+      const shares = restaurantDiners.map(diner => {
+        const food = foodByDiner.get(diner.id) || 0;
+        const tax = taxByDiner.get(diner.id) || 0;
+        const tip = tipByDiner.get(diner.id) || 0;
+        return { id: diner.id, name: diner.name, foodCents: food, taxCents: tax, tipCents: tip, totalCents: food + tax + tip };
+      });
+      return { subtotalCents, taxCents, tipCents, totalCents: subtotalCents + taxCents + tipCents, taxRate, tipRate, shares };
+    }
+
+    function renderRestaurantItemsAndShares() {
+      restaurantItemsEl.replaceChildren();
+      $('restaurant-item-count').textContent = `${restaurantItems.length} ${restaurantItems.length === 1 ? 'item' : 'items'}`;
+      if (!restaurantItems.length) {
+        const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = 'Add the first dish to start splitting the check.';
+        restaurantItemsEl.append(empty);
+      } else {
+        restaurantItems.forEach(item => {
+          const row = document.createElement('div'); row.className = 'restaurant-line';
+          const info = document.createElement('div');
+          const title = document.createElement('strong'); title.textContent = item.name;
+          const assignedNames = item.dinerIds.map(id => restaurantDiners.find(d => d.id === id)?.name).filter(Boolean);
+          const meta = document.createElement('small');
+          meta.textContent = `${item.quantity} × ${money(item.unitPriceCents)} · Shared by ${assignedNames.join(', ')}`;
+          info.append(title, meta);
+          const end = document.createElement('div'); end.className = 'restaurant-line-end';
+          const total = document.createElement('strong'); total.textContent = money(item.unitPriceCents * item.quantity);
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'remove-button'; remove.textContent = 'Remove';
+          remove.setAttribute('aria-label', `Remove ${item.name}`);
+          remove.addEventListener('click', () => { restaurantItems = restaurantItems.filter(entry => entry.id !== item.id); restaurantSettled = []; renderRestaurant(); saveRestaurantState(); });
+          end.append(total, remove); row.append(info, end); restaurantItemsEl.append(row);
+        });
+      }
+
+      const totals = getRestaurantTotals();
+      const copyButton = $('copy-restaurant-summary');
+      const receiptButton = $('download-restaurant-receipt');
+      const clearButton = $('clear-restaurant-bill');
+      clearButton.disabled = restaurantItems.length === 0;
+      copyButton.disabled = Boolean(totals.error);
+      receiptButton.disabled = Boolean(totals.error);
+      restaurantSharesEl.replaceChildren();
+      if (totals.error) {
+        $('restaurant-subtotal').textContent = '$0.00'; $('restaurant-tax-total').textContent = '$0.00';
+        $('restaurant-tip-total').textContent = '$0.00'; $('restaurant-grand-total').textContent = '$0.00';
+        const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = totals.error;
+        restaurantSharesEl.append(empty);
+        latestRestaurantSummary = '';
+        return;
+      }
+      $('restaurant-subtotal').textContent = money(totals.subtotalCents);
+      $('restaurant-tax-total').textContent = money(totals.taxCents);
+      $('restaurant-tip-total').textContent = money(totals.tipCents);
+      $('restaurant-grand-total').textContent = money(totals.totalCents);
+      totals.shares.forEach(share => {
+        const row = document.createElement('div'); row.className = 'restaurant-share-row';
+        const name = document.createElement('div'); name.className = 'restaurant-share-name';
+        const strong = document.createElement('strong'); strong.textContent = share.name;
+        const detail = document.createElement('small'); detail.textContent = `Food ${money(share.foodCents)} · Tax ${money(share.taxCents)} · Tip ${money(share.tipCents)}`;
+        name.append(strong, detail);
+        const amount = document.createElement('div'); amount.className = 'restaurant-share-total'; amount.textContent = money(share.totalCents);
+        const settledLabel = document.createElement('label'); settledLabel.className = 'settled-label';
+        const settled = document.createElement('input'); settled.type = 'checkbox'; settled.checked = restaurantSettled.includes(share.id);
+        settled.addEventListener('change', () => {
+          if (settled.checked && !restaurantSettled.includes(share.id)) restaurantSettled.push(share.id);
+          if (!settled.checked) restaurantSettled = restaurantSettled.filter(id => id !== share.id);
+          saveRestaurantState();
+        });
+        settledLabel.append(settled, document.createTextNode('Settled'));
+        row.append(name, amount, settledLabel); restaurantSharesEl.append(row);
+      });
+      latestRestaurantSummary = [
+        `TAX BUDDY - ${$('restaurant-name').value.trim() || 'RESTAURANT CHECK'}`,
+        `Food subtotal: ${money(totals.subtotalCents)}`,
+        `Tax (${totals.taxRate}%): ${money(totals.taxCents)}`,
+        `Tip (${totals.tipRate}% on food subtotal): ${money(totals.tipCents)}`,
+        `TOTAL: ${money(totals.totalCents)}`,
+        '', 'WHO OWES WHAT',
+        ...totals.shares.map(share => `${share.name}: ${money(share.totalCents)} (food ${money(share.foodCents)}, tax ${money(share.taxCents)}, tip ${money(share.tipCents)})`),
+        '', 'Settled status is a manual note only. Tax Buddy does not process payments.'
+      ].join('\n');
+    }
+
+    function renderRestaurant() {
+      renderRestaurantDiners();
+      renderRestaurantAssignees();
+      renderRestaurantItemsAndShares();
+    }
+
+    function addRestaurantDiner() {
+      const input = $('new-diner-name');
+      const name = input.value.trim();
+      if (!name) { restaurantStatus.textContent = 'Enter a name for the new diner.'; input.focus(); return; }
+      if (restaurantDiners.length >= 12) { restaurantStatus.textContent = 'Restaurant Mode supports up to 12 diners.'; return; }
+      if (restaurantDiners.some(d => d.name.toLowerCase() === name.toLowerCase())) { restaurantStatus.textContent = 'That diner name is already on the list. Add a last initial if needed.'; input.focus(); return; }
+      restaurantDiners.push({ id: nextRestaurantDinerId++, name: name.slice(0, 24) });
+      restaurantSettled = [];
+      input.value = '';
+      restaurantStatus.textContent = `${name} added to the table.`;
+      renderRestaurant(); saveRestaurantState();
+    }
+
+    function addRestaurantItem(event) {
+      event.preventDefault();
+      const name = $('restaurant-item-name').value.trim();
+      const priceRaw = $('restaurant-item-price').value.trim();
+      const quantityRaw = $('restaurant-item-qty').value.trim();
+      const price = Number(priceRaw); const quantity = Number(quantityRaw);
+      const dinerIds = [...restaurantAssigneesEl.querySelectorAll('input[type="checkbox"]:checked')].map(input => Number(input.value));
+      if (!name) { restaurantStatus.textContent = 'Enter the dish or item name.'; $('restaurant-item-name').focus(); return; }
+      if (priceRaw === '' || !Number.isFinite(price) || price < 0 || price > 999999.99) { restaurantStatus.textContent = 'Enter a price from $0.00 to $999,999.99.'; $('restaurant-item-price').focus(); return; }
+      if (quantityRaw === '' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) { restaurantStatus.textContent = 'Quantity must be a whole number from 1 to 99.'; $('restaurant-item-qty').focus(); return; }
+      if (!dinerIds.length) { restaurantStatus.textContent = 'Choose at least one person to share this item.'; return; }
+      if (restaurantItems.length >= 100) { restaurantStatus.textContent = 'This restaurant bill has reached 100 items.'; return; }
+      restaurantItems.push({ id: nextRestaurantItemId++, name, unitPriceCents: Math.round((price + Number.EPSILON) * 100), quantity, dinerIds });
+      restaurantSettled = [];
+      $('restaurant-item-form').reset(); $('restaurant-item-qty').value = '1';
+      restaurantStatus.textContent = `${name} added to the restaurant check.`;
+      renderRestaurant(); saveRestaurantState();
+      $('restaurant-item-name').focus();
+    }
+
+    async function copyRestaurantSummary() {
+      if (!latestRestaurantSummary) return;
+      try { await navigator.clipboard.writeText(latestRestaurantSummary); restaurantStatus.textContent = 'Restaurant split summary copied.'; }
+      catch { restaurantStatus.textContent = 'Clipboard unavailable here. The breakdown is visible above.'; }
+    }
+
+    function downloadRestaurantReceipt() {
+      if (!latestRestaurantSummary) return;
+      const itemLines = restaurantItems.map(item => {
+        const names = item.dinerIds.map(id => restaurantDiners.find(d => d.id === id)?.name).filter(Boolean).join(', ');
+        return `${item.name} | ${item.quantity} × ${money(item.unitPriceCents)} = ${money(item.unitPriceCents * item.quantity)} | Shared by: ${names}`;
+      });
+      const content = [latestRestaurantSummary.split('\n\nWHO OWES WHAT')[0], '', 'ITEMS', ...itemLines, '', latestRestaurantSummary.split('\n\nWHO OWES WHAT')[1] || ''].join('\n');
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob); const link = document.createElement('a');
+      link.href = url; link.download = 'tax-buddy-restaurant-check.txt'; document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      restaurantStatus.textContent = 'Restaurant check breakdown downloaded.';
+    }
+
+    function clearRestaurantBill() {
+      if (!restaurantItems.length) return;
+      if (!window.confirm('Clear all restaurant dishes and settlement marks? Your diner names and tax/tip rates will stay.')) return;
+      restaurantItems = []; restaurantSettled = [];
+      restaurantStatus.textContent = 'Restaurant bill cleared. Diner names and rates were kept.';
+      renderRestaurant(); saveRestaurantState();
+    }
+
+
+    function getSplitData() {
+      const rawPeople = splitPeopleInput.value.trim();
+      const people = Number(rawPeople);
+      if (rawPeople === '' || !Number.isInteger(people) || people < 2 || people > 20) {
+        return { error: 'Choose a whole number of people from 2 to 20.' };
+      }
+      if (!cart.length) return { error: 'Add items to your cart before splitting the total.' };
+      const totals = getTotals();
+      if (totals.totalCents === null) return { error: 'Fix the tax and discount rates before splitting the total.' };
+      const eachBaseCents = Math.floor(totals.totalCents / people);
+      const extraCents = totals.totalCents % people;
+      const shares = Array.from({ length: people }, (_, index) => eachBaseCents + (index < extraCents ? 1 : 0));
+      return { people, totalCents: totals.totalCents, extraCents, shares };
+    }
+
+    function renderSplit() {
+      splitBreakdown.replaceChildren();
+      latestSplitText = '';
+      copySplitButton.disabled = true;
+      const result = getSplitData();
+      if (result.error) {
+        splitSummary.textContent = result.error;
+        splitNote.textContent = 'Choose 2–20 people and make sure your cart has a valid total.';
+        return;
+      }
+
+      splitSummary.textContent = `${money(result.totalCents)} grand total split between ${result.people} people:`;
+      result.shares.forEach((shareCents, index) => {
+        const row = document.createElement('div');
+        row.className = 'split-person';
+        const person = document.createElement('span');
+        person.textContent = `Person ${index + 1}`;
+        const amount = document.createElement('strong');
+        amount.textContent = money(shareCents);
+        row.append(person, amount);
+        splitBreakdown.append(row);
+      });
+
+      splitNote.textContent = result.extraCents === 0
+        ? 'This total divides evenly. Everyone pays the same amount.'
+        : `${result.extraCents} ${result.extraCents === 1 ? 'person gets' : 'people get'} one extra cent so all shares add up exactly.`;
+      latestSplitText = [
+        'TAX BUDDY - BILL SPLIT',
+        `Grand total: ${money(result.totalCents)}`,
+        `People: ${result.people}`,
+        ...result.shares.map((share, index) => `Person ${index + 1}: ${money(share)}`),
+        '',
+        'Estimate only. Actual checkout totals may differ.'
+      ].join('\n');
+      copySplitButton.disabled = false;
+    }
+
     function renderTotals() {
       const totals = getTotals();
       subtotalOutput.textContent = money(totals.subtotalCents);
@@ -498,6 +1247,8 @@
         if (status.textContent.startsWith('Enter valid tax')) status.textContent = '';
       }
       renderBudget(totals);
+      renderSplit();
+      saveTripButton.disabled = cart.length === 0 || totals.totalCents === null;
       saveState();
     }
 
@@ -540,6 +1291,27 @@
     discountInput.addEventListener('input', () => { status.textContent = ''; renderTotals(); });
     $('reset-discount').addEventListener('click', () => { discountInput.value = '0'; status.textContent = 'Discount reset.'; renderTotals(); });
     budgetInput.addEventListener('input', () => { status.textContent = ''; renderTotals(); });
+
+    $('add-diner').addEventListener('click', addRestaurantDiner);
+    $('new-diner-name').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addRestaurantDiner(); } });
+    $('restaurant-item-form').addEventListener('submit', addRestaurantItem);
+    $('restaurant-name').addEventListener('input', () => { renderRestaurantItemsAndShares(); saveRestaurantState(); });
+    restaurantTaxInput.addEventListener('input', () => { restaurantSettled = []; renderRestaurantItemsAndShares(); saveRestaurantState(); });
+    restaurantTipInput.addEventListener('input', () => { restaurantSettled = []; renderRestaurantItemsAndShares(); saveRestaurantState(); });
+    $('copy-restaurant-summary').addEventListener('click', copyRestaurantSummary);
+    $('download-restaurant-receipt').addEventListener('click', downloadRestaurantReceipt);
+    $('clear-restaurant-bill').addEventListener('click', clearRestaurantBill);
+
+    splitPeopleInput.addEventListener('input', () => { renderSplit(); saveState(); });
+    copySplitButton.addEventListener('click', async () => {
+      if (!latestSplitText) return;
+      try {
+        await navigator.clipboard.writeText(latestSplitText);
+        status.textContent = 'Bill split copied.';
+      } catch {
+        status.textContent = 'Your split is shown above. Clipboard access is unavailable in this browser.';
+      }
+    });
     $('reset-budget').addEventListener('click', () => { budgetInput.value = ''; status.textContent = 'Budget cleared.'; renderTotals(); });
 
     $('apply-preset').addEventListener('click', () => {
@@ -671,9 +1443,219 @@
       compareResult.textContent = 'Enter both package prices and sizes, then compare.';
     });
 
+
+    function applyTheme() {
+      document.body.dataset.theme = theme;
+      const toggle = $('toggle-theme');
+      toggle.textContent = theme === 'dark' ? '☀️ Light mode' : '🌙 Dark mode';
+      toggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.content = theme === 'dark' ? '#101827' : '#f2f7f5';
+    }
+
+    function renderShoppingLists() {
+      $('list-count').textContent = `${shoppingLists.length} saved`;
+      const current = savedListSelect.value;
+      savedListSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Choose a saved list';
+      savedListSelect.append(placeholder);
+      shoppingLists.forEach(list => {
+        const option = document.createElement('option');
+        option.value = String(list.id);
+        option.textContent = list.name;
+        savedListSelect.append(option);
+      });
+      if (shoppingLists.some(list => String(list.id) === current)) savedListSelect.value = current;
+      listPreview.replaceChildren();
+      if (!shoppingLists.length) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'No saved lists yet. Add items and save your first list.';
+        listPreview.append(empty);
+        return;
+      }
+      shoppingLists.slice().reverse().forEach(list => {
+        const row = document.createElement('div');
+        row.className = 'list-card';
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = list.name;
+        const meta = document.createElement('small');
+        const count = list.items.reduce((sum, item) => sum + item.quantity, 0);
+        meta.textContent = `${count} ${count === 1 ? 'item' : 'items'} · ${new Date(list.savedAt).toLocaleDateString()}`;
+        info.append(title, meta);
+        const choose = document.createElement('button');
+        choose.type = 'button'; choose.textContent = 'Select';
+        choose.addEventListener('click', () => { savedListSelect.value = String(list.id); status.textContent = `${list.name} selected.`; });
+        row.append(info, choose);
+        listPreview.append(row);
+      });
+    }
+
+    function saveCurrentList() {
+      const name = listNameInput.value.trim();
+      if (!name) { status.textContent = 'Give your shopping list a name first.'; listNameInput.focus(); return; }
+      if (!cart.length) { status.textContent = 'Add at least one item before saving a shopping list.'; nameInput.focus(); return; }
+      const existing = shoppingLists.find(list => list.name.toLowerCase() === name.toLowerCase());
+      const snapshot = cart.map(item => ({ id: item.id, name: item.name, unitPriceCents: item.unitPriceCents, quantity: item.quantity }));
+      if (existing) {
+        existing.name = name;
+        existing.items = snapshot;
+        existing.savedAt = new Date().toISOString();
+        status.textContent = `Updated your saved list: ${name}.`;
+        savedListSelect.value = String(existing.id);
+      } else {
+        if (shoppingLists.length >= 30) { status.textContent = 'You can save up to 30 shopping lists. Delete one before adding another.'; return; }
+        const id = Date.now() + Math.floor(Math.random() * 1000);
+        shoppingLists.push({ id, name, items: snapshot, savedAt: new Date().toISOString() });
+        savedListSelect.value = String(id);
+        status.textContent = `Saved shopping list: ${name}.`;
+      }
+      listNameInput.value = '';
+      renderShoppingLists();
+      saveState();
+    }
+
+    function loadSelectedList() {
+      const id = Number(savedListSelect.value);
+      const selected = shoppingLists.find(list => list.id === id);
+      if (!selected) { status.textContent = 'Choose a saved shopping list first.'; return; }
+      if (cart.length && !window.confirm('Replace your current cart with this saved list? Your saved list will stay available.')) return;
+      cart = selected.items.map(item => ({ ...item, id: nextId++ }));
+      status.textContent = `Loaded ${selected.name} into your cart.`;
+      renderCart();
+      nameInput.focus();
+    }
+
+    function deleteSelectedList() {
+      const id = Number(savedListSelect.value);
+      const index = shoppingLists.findIndex(list => list.id === id);
+      if (index < 0) { status.textContent = 'Choose a saved list to delete.'; return; }
+      const removed = shoppingLists.splice(index, 1)[0];
+      renderShoppingLists();
+      saveState();
+      status.textContent = `Deleted saved list: ${removed.name}.`;
+    }
+
+    function renderHistory() {
+      const totalDiscounts = spendingHistory.reduce((sum, entry) => sum + entry.discountCents, 0);
+      const totalSpending = spendingHistory.reduce((sum, entry) => sum + entry.totalCents, 0);
+      $('saved-discounts').textContent = money(totalDiscounts);
+      $('saved-trips').textContent = String(spendingHistory.length);
+      $('recorded-spending').textContent = money(totalSpending);
+      $('history-count').textContent = `${spendingHistory.length} ${spendingHistory.length === 1 ? 'trip' : 'trips'}`;
+      $('clear-history').disabled = spendingHistory.length === 0;
+      historyList.replaceChildren();
+      if (!spendingHistory.length) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'No saved trips yet. Save a shopping trip to start your history.';
+        historyList.append(empty);
+        return;
+      }
+      spendingHistory.slice(0, 12).forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'history-entry';
+        const info = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = `${entry.itemCount} ${entry.itemCount === 1 ? 'item' : 'items'} · ${new Date(entry.savedAt).toLocaleDateString()}`;
+        const meta = document.createElement('small');
+        meta.textContent = `Estimated discount ${money(entry.discountCents)} · Tax ${entry.rate}%`;
+        info.append(title, meta);
+        const total = document.createElement('div');
+        total.className = 'history-total';
+        total.textContent = money(entry.totalCents);
+        row.append(info, total);
+        historyList.append(row);
+      });
+      if (spendingHistory.length > 12) {
+        const note = document.createElement('p');
+        note.className = 'hint';
+        note.textContent = `Showing the 12 most recent trips. ${spendingHistory.length} trips are stored in your export.`;
+        historyList.append(note);
+      }
+    }
+
+    function saveTripToHistory() {
+      const totals = getTotals();
+      if (!cart.length) { status.textContent = 'Add items before saving a trip.'; return; }
+      if (totals.totalCents === null) { status.textContent = 'Fix the tax and discount rates before saving this trip.'; return; }
+      const itemCountValue = cart.reduce((sum, item) => sum + item.quantity, 0);
+      spendingHistory.unshift({
+        id: `trip-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+        savedAt: new Date().toISOString(),
+        subtotalCents: totals.subtotalCents,
+        discountCents: totals.discountCents,
+        taxCents: totals.taxCents,
+        totalCents: totals.totalCents,
+        rate: totals.rate,
+        discountRate: totals.discountRate,
+        itemCount: itemCountValue
+      });
+      spendingHistory = spendingHistory.slice(0, 50);
+      renderHistory();
+      saveState();
+      status.textContent = 'Trip saved to your local spending history. Discounts are estimates, not verified savings.';
+    }
+
+    function exportTaxBuddyData() {
+      const payload = {
+        app: 'Tax Buddy', version: 5, exportedAt: new Date().toISOString(),
+        cart, taxRate: rateInput.value, discountRate: discountInput.value, budgetLimit: budgetInput.value,
+        presets, shoppingLists, spendingHistory, splitPeople: splitPeopleInput.value, theme,
+        restaurant: {
+          restaurantName: $('restaurant-name').value, taxRate: restaurantTaxInput.value, tipRate: restaurantTipInput.value,
+          diners: restaurantDiners, items: restaurantItems, settled: restaurantSettled
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'tax-buddy-backup.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Your Tax Buddy backup was exported.';
+    }
+
+    function openDialog(dialog) {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
+    function closeDialog(dialog) {
+      if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+    }
+
+    $('save-list').addEventListener('click', saveCurrentList);
+    $('load-list').addEventListener('click', loadSelectedList);
+    $('delete-list').addEventListener('click', deleteSelectedList);
+    $('save-trip').addEventListener('click', saveTripToHistory);
+    $('clear-history').addEventListener('click', () => {
+      if (!spendingHistory.length) return;
+      if (!window.confirm('Clear all locally saved spending history? This cannot be undone unless you exported a backup.')) return;
+      spendingHistory = [];
+      renderHistory(); saveState(); status.textContent = 'Spending history cleared.';
+    });
+    $('export-data').addEventListener('click', exportTaxBuddyData);
+    $('toggle-theme').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); });
+    $('open-tutorial').addEventListener('click', () => openDialog(welcomeDialog));
+    $('open-about').addEventListener('click', () => openDialog(aboutDialog));
+    $('welcome-about').addEventListener('click', () => { closeDialog(welcomeDialog); openDialog(aboutDialog); });
+    $('close-welcome').addEventListener('click', () => { localStorage.setItem('taxBuddyV5WelcomeSeen', 'true'); closeDialog(welcomeDialog); });
+    $('close-about').addEventListener('click', () => closeDialog(aboutDialog));
+
     loadState();
+    loadRestaurantState();
+    applyTheme();
+    renderRestaurant();
     renderPresets();
     renderCart();
+    renderShoppingLists();
+    renderHistory();
+    if (localStorage.getItem('taxBuddyV5WelcomeSeen') !== 'true') openDialog(welcomeDialog);
+
   </script>
 </body>
 </html>
